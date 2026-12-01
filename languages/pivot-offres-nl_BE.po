@@ -1783,6 +1783,15 @@ msgstr "Aanbod %1$s opnieuw opvragen bij PIVOT. Versie in de cache sinds %2$s."
 msgid "Redemander l'offre %s à PIVOT."
 msgstr "Aanbod %s opnieuw opvragen bij PIVOT."
 
+msgid "Redemander à PIVOT les offres de cette page. Index actuel : %1$d offres, construit il y a %2$s."
+msgstr "Het aanbod van deze pagina opnieuw opvragen bij PIVOT. Huidige index: %1$d aanbiedingen, %2$s geleden opgebouwd."
+
+msgid "Redemander à PIVOT les offres de cette page."
+msgstr "Het aanbod van deze pagina opnieuw opvragen bij PIVOT."
+
+msgid "Reconstruction en cours en arrière-plan : %1$d offres traitées sur %2$d. Cliquez pour la poursuivre ici."
+msgstr "Heropbouwen loopt op de achtergrond: %1$d van %2$d aanbiedingen verwerkt. Klik om het hier verder te zetten."
+
 msgid "Chasse"
 msgstr "Jacht"
 

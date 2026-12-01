@@ -1783,6 +1783,15 @@ msgstr "Angebot %1$s erneut bei PIVOT abrufen. Version im Cache seit %2$s."
 msgid "Redemander l'offre %s à PIVOT."
 msgstr "Angebot %s erneut bei PIVOT abrufen."
 
+msgid "Redemander à PIVOT les offres de cette page. Index actuel : %1$d offres, construit il y a %2$s."
+msgstr "Die Angebote dieser Seite erneut bei PIVOT abrufen. Aktueller Index: %1$d Angebote, vor %2$s aufgebaut."
+
+msgid "Redemander à PIVOT les offres de cette page."
+msgstr "Die Angebote dieser Seite erneut bei PIVOT abrufen."
+
+msgid "Reconstruction en cours en arrière-plan : %1$d offres traitées sur %2$d. Cliquez pour la poursuivre ici."
+msgstr "Neuaufbau läuft im Hintergrund: %1$d von %2$d Angeboten verarbeitet. Klicken, um ihn hier fortzusetzen."
+
 msgid "Chasse"
 msgstr "Jagd"
 

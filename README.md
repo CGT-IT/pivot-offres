@@ -92,7 +92,7 @@ La première page de résultats est écrite en HTML par PHP, à partir du même 
 
 Une fiche détail absente du cache coûte au visiteur un appel à PIVOT, d'une demi-seconde environ. Une page de listing réglée sur **Complet avec offres liées** reçoit, en construisant son index, chaque offre au niveau de détail de la fiche : elle la range au passage dans le cache des fiches, sans appel supplémentaire. Les fiches de ses offres s'ouvrent alors dès la première visite, que l'on vienne d'une vignette, d'un moteur de recherche ou d'un lien direct. En contrepartie, la construction de l'index est environ trois fois plus longue, et le cache privé grossit de 30 à 60 Ko par offre. Avec la mise à jour par différentiel, ces fiches sont gardées jusqu'à la reconstruction complète suivante, et celles des offres modifiées sont réécrites chaque nuit. Sans différentiel, gardez la durée `Fiches détail` au moins égale à celle des `Listes d'offres` : sinon les fiches expirent avant que la reconstruction suivante ne les renouvelle.
 
-Reconstruction manuelle : **PIVOT → Cache et outils**, ou le bouton **Reconstruire maintenant** sur la page de listing (barre de progression, traitement par lots).
+Reconstruction manuelle : **PIVOT → Cache et outils**, le bouton **Reconstruire maintenant** de l'écran d'édition d'une page de listing (barre de progression, traitement par lots), ou, depuis la page de listing publique ouverte en étant connecté, **Reconstruire l'index** dans la barre d'administration. Ce dernier traite aussi par lots, affiche l'avancement dans le bouton et recharge la page une fois l'index écrit ; son infobulle donne le nombre d'offres de l'index actuel et son âge. Contrairement au bouton de l'écran d'édition, il ne supprime pas l'index au départ : les visiteurs gardent l'ancien jusqu'à ce que le nouveau le remplace. Une reconstruction déjà en cours, lancée par une tâche planifiée, est poursuivie et non recommencée. Sans JavaScript, le lien fait un premier lot et laisse la suite à la tâche de fond. Le bouton est proposé à qui peut gérer les pages de listing.
 
 Une seule fiche à remettre à jour, par exemple après l'ajout d'une traduction dans PIVOT : ouvrez-la connecté, puis **Rafraîchir l'offre** dans la barre d'administration. L'offre est retirée du cache et la page la redemande aussitôt à PIVOT ; l'infobulle du bouton indique depuis quand la version affichée est en cache. Le bouton est proposé à qui peut gérer les pages de listing. Il ne touche pas aux vignettes, qui viennent de l'index de chaque page de listing : pour elles, reconstruisez l'index.
 
@@ -996,7 +996,7 @@ pivot-offres/
 │   ├── class-pivot-seo.php       titres, canoniques, JSON-LD, llms.txt
 │   ├── class-pivot-sitemap.php   pages de listing et fiches dans le plan du site XML
 │   ├── class-pivot-templates.php rendu et aides d'affichage
-│   ├── class-pivot-admin-bar.php bouton « Rafraîchir l'offre » des fiches détail
+│   ├── class-pivot-admin-bar.php boutons « Rafraîchir l'offre » (fiches) et « Reconstruire l'index » (listings)
 │   ├── class-pivot-page-cache.php purge du cache de page de W3 Total Cache
 │   ├── class-pivot-shortcodes.php shortcode d'insertion éditoriale
 │   ├── class-pivot-legacy-shortcodes.php anciens [pivot_shortcode…], rendus par [pivot_offres]

@@ -227,6 +227,22 @@ class Pivot_Index_Builder {
 	}
 
 	/**
+	 * Repart de zéro sans retirer les index publiés.
+	 *
+	 * Comme delete_index(), oublie la construction en cours et les fiches du
+	 * différentiel, mais laisse les fichiers en place : les visiteurs gardent
+	 * l'index actuel jusqu'à ce que le nouveau le remplace. C'est la forme
+	 * qui convient depuis la page publique.
+	 *
+	 * @param string $listing_id Identifiant.
+	 */
+	public static function restart( $listing_id ) {
+		self::clear_state( $listing_id );
+		self::forget_sync( $listing_id );
+		self::forget( $listing_id );
+	}
+
+	/**
 	 * Reconstruit en arrière-plan les index de toutes les pages actives.
 	 *
 	 * Les anciens index restent servis jusqu'à ce que les nouveaux les

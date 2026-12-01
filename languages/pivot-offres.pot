@@ -2531,6 +2531,20 @@ msgstr ""
 msgid "Redemander l'offre %s à PIVOT."
 msgstr ""
 
+#. translators: 1 : nombre d'offres, 2 : durée écoulée (« 3 heures »).
+#: includes/class-pivot-admin-bar.php
+msgid "Redemander à PIVOT les offres de cette page. Index actuel : %1$d offres, construit il y a %2$s."
+msgstr ""
+
+#: includes/class-pivot-admin-bar.php
+msgid "Redemander à PIVOT les offres de cette page."
+msgstr ""
+
+#. translators: 1 : offres traitées, 2 : total.
+#: includes/class-pivot-admin-bar.php
+msgid "Reconstruction en cours en arrière-plan : %1$d offres traitées sur %2$d. Cliquez pour la poursuivre ici."
+msgstr ""
+
 msgid "Chasse"
 msgstr ""
 

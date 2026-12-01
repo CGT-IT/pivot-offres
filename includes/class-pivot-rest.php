@@ -309,13 +309,25 @@ class Pivot_Rest {
 	public function build_index( $request ) {
 		$listing_id = $request->get_param( 'listing' );
 
+		// « keep » : depuis la page publique (barre d'administration), l'index
+		// actuel reste servi aux visiteurs pendant la reconstruction.
 		if ( $request->get_param( 'restart' ) ) {
-			Pivot_Index_Builder::delete_index( $listing_id );
+			if ( $request->get_param( 'keep' ) ) {
+				Pivot_Index_Builder::restart( $listing_id );
+			} else {
+				Pivot_Index_Builder::delete_index( $listing_id );
+			}
 		}
 
 		$state = Pivot_Index_Builder::run( $listing_id, 15 );
 
 		if ( is_wp_error( $state ) ) {
+			// Une tâche planifiée tient la page : le script réessaie un peu plus
+			// tard au lieu de conclure à un échec.
+			if ( 'pivot_build_locked' === $state->get_error_code() ) {
+				$state->add_data( array( 'status' => 409 ) );
+			}
+
 			return $state;
 		}
 

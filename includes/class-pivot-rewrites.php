@@ -8,7 +8,9 @@
  *  - les fiches détail : /details/CODEPIVOT&type=IDTYPE.
  *
  * Les anciennes adresses de fiche, sous le chemin d'une page de listing
- * (/agenda/CODEPIVOT&type=IDTYPE), sont redirigées vers /details/.
+ * (/agenda/CODEPIVOT&type=IDTYPE), sont redirigées vers /details/. Les autres
+ * formes d'une même fiche (sans le type, ?type=, barre oblique finale, code en
+ * minuscules) sont redirigées vers son adresse canonique.
  *
  * @package Pivot_Offres
  */
@@ -39,6 +41,7 @@ class Pivot_Rewrites {
 		add_action( 'parse_request', array( $this, 'parse_detail_request' ), 5 );
 		add_action( 'wp', array( $this, 'resolve_context' ) );
 		add_filter( 'redirect_canonical', array( $this, 'keep_detail_url' ) );
+		add_action( 'template_redirect', array( $this, 'redirect_detail_variant' ), 1 );
 		add_action( 'admin_init', array( $this, 'maybe_flush' ) );
 	}
 
@@ -269,10 +272,12 @@ class Pivot_Rewrites {
 	}
 
 	/**
-	 * Laisse l'adresse d'une fiche telle qu'elle a été demandée.
+	 * Écarte la redirection de WordPress sur les fiches.
 	 *
-	 * WordPress ajouterait sinon une barre oblique finale, en 301 :
-	 * /details/CODE&type=ID deviendrait /details/CODE&type=ID/.
+	 * WordPress ajouterait une barre oblique finale, en 301 :
+	 * /details/CODE&type=ID deviendrait /details/CODE&type=ID/. Les fiches
+	 * sont redirigées par redirect_detail_variant(), vers leur adresse
+	 * canonique.
 	 *
 	 * @param string|false $redirect_url Redirection calculée par WordPress.
 	 * @return string|false
@@ -283,6 +288,162 @@ class Pivot_Rewrites {
 		}
 
 		return $redirect_url;
+	}
+
+	/**
+	 * Redirige en 301 une fiche demandée sous une autre forme que son adresse
+	 * canonique.
+	 *
+	 * Une même fiche répondait sous plusieurs adresses : sans le type, le type
+	 * en chaîne de requête (?type=), avec une barre oblique finale, le code en
+	 * minuscules. La balise canonique ne suffisait pas : Google retenait
+	 * souvent une autre forme que celle déclarée. Chaque forme renvoie
+	 * désormais vers /details/CODE&type=ID.
+	 *
+	 * La redirection ne change jamais la langue. Elle n'a pas lieu :
+	 *  - quand le plugin ne sait pas donner à la langue en cours une adresse
+	 *    distincte de celle de la langue par défaut (Weglot, extension non
+	 *    reconnue sans le filtre pivot_language_url) : elle enverrait le
+	 *    visiteur vers l'autre langue ;
+	 *  - quand le début de l'adresse demandée, avant details/, ne correspond
+	 *    pas à celui de l'adresse canonique : il appartient à l'extension de
+	 *    traduction, qui a pu réécrire l'adresse reçue. Rediriger risquerait
+	 *    une boucle.
+	 * La fiche est alors servie telle quelle, avec sa balise canonique.
+	 */
+	public function redirect_detail_variant() {
+		if ( ! $this->context || 'detail' !== $this->context['kind'] ) {
+			return;
+		}
+
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : 'GET'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+
+		if ( 'GET' !== $method && 'HEAD' !== $method ) {
+			return;
+		}
+
+		// Offre inconnue : la 404 est servie à l'adresse demandée.
+		$offer = Pivot_Templates::instance()->current_offer();
+
+		if ( ! $offer ) {
+			return;
+		}
+
+		$lang      = Pivot_I18n::current();
+		$default   = Pivot_I18n::default_lang();
+		$code      = (string) pivot_get( $offer, 'code', $this->context['code'] );
+		$type      = (int) pivot_get( $offer, 'type', 0 );
+		$canonical = self::detail_url( $code, $type, $lang );
+
+		if ( $lang !== $default && self::detail_url( $code, $type, $default ) === $canonical ) {
+			return;
+		}
+
+		$requested = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$target    = self::variant_target( $requested, $canonical );
+
+		/**
+		 * Adresse vers laquelle rediriger une fiche demandée sous une autre forme.
+		 *
+		 * @param string $target    Adresse canonique, suivie des paramètres de la
+		 *                          demande (utm_source…). Chaîne vide : la fiche
+		 *                          est servie telle quelle.
+		 * @param string $requested Chemin et chaîne de requête demandés.
+		 * @param array  $offer     Offre.
+		 */
+		$target = (string) apply_filters( 'pivot_detail_redirect', $target, $requested, $offer );
+
+		// Jamais de repli vers l'administration, comme le ferait
+		// wp_safe_redirect() pour un domaine qu'il ne connaît pas.
+		$target = '' === $target ? '' : wp_validate_redirect( $target, '' );
+
+		if ( '' !== $target && wp_redirect( $target, 301, 'PIVOT Offres' ) ) {
+			exit;
+		}
+	}
+
+	/**
+	 * Adresse vers laquelle rediriger une demande de fiche.
+	 *
+	 * Compare la fin du chemin demandé, à partir de /details/, à celle de
+	 * l'adresse canonique, et cherche un paramètre type dans la chaîne de
+	 * requête. Les autres paramètres de la demande sont reportés sur
+	 * l'adresse canonique.
+	 *
+	 * @param string $requested Chemin et chaîne de requête demandés (REQUEST_URI).
+	 * @param string $canonical Adresse canonique complète de la fiche.
+	 * @return string Adresse de destination, chaîne vide si la demande est
+	 *                déjà canonique ou si l'on ne peut pas en juger.
+	 */
+	public static function variant_target( $requested, $canonical ) {
+		$marker = '/details/';
+		$parts  = explode( '?', (string) $requested, 2 );
+		$path   = $parts[0];
+		$query  = isset( $parts[1] ) ? $parts[1] : '';
+
+		$canonical_parts = explode( '?', (string) $canonical, 2 );
+		$canonical_path  = (string) wp_parse_url( $canonical_parts[0], PHP_URL_PATH );
+		$canonical_query = isset( $canonical_parts[1] ) ? $canonical_parts[1] : '';
+
+		$at           = strripos( $path, $marker );
+		$canonical_at = strripos( $canonical_path, $marker );
+
+		if ( false === $at || false === $canonical_at ) {
+			return '';
+		}
+
+		// Domaine et préfixe de langue : l'affaire de l'extension de traduction.
+		$prefix           = rawurldecode( substr( $path, 0, $at ) );
+		$canonical_prefix = rawurldecode( substr( $canonical_path, 0, $canonical_at ) );
+
+		if ( 0 !== strcasecmp( $prefix, $canonical_prefix ) ) {
+			return '';
+		}
+
+		// Comparaison après décodage : une esperluette transmise en %26 ne
+		// relance pas la redirection.
+		$same_path = rawurldecode( substr( $path, $at ) ) === rawurldecode( substr( $canonical_path, $canonical_at ) );
+
+		$canonical_keys = array();
+
+		foreach ( explode( '&', $canonical_query ) as $pair ) {
+			if ( '' !== $pair ) {
+				$canonical_keys[] = strtolower( rawurldecode( explode( '=', $pair, 2 )[0] ) );
+			}
+		}
+
+		$kept    = array();
+		$type_in = false;
+
+		foreach ( explode( '&', $query ) as $pair ) {
+			if ( '' === $pair ) {
+				continue;
+			}
+
+			$key = strtolower( rawurldecode( explode( '=', $pair, 2 )[0] ) );
+
+			if ( 'type' === $key ) {
+				$type_in = true;
+				continue;
+			}
+
+			// Déjà porté par l'adresse canonique : ?lang=nl.
+			if ( in_array( $key, $canonical_keys, true ) ) {
+				continue;
+			}
+
+			$kept[] = $pair;
+		}
+
+		if ( $same_path && ! $type_in ) {
+			return '';
+		}
+
+		if ( ! $kept ) {
+			return $canonical;
+		}
+
+		return $canonical . ( '' === $canonical_query ? '?' : '&' ) . implode( '&', $kept );
 	}
 
 	/**

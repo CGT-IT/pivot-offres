@@ -419,15 +419,27 @@ Une fiche est publiée à l'adresse `https://exemple.be/details/CODEPIVOT&type=I
 | Adresse demandée | Résultat |
 |---|---|
 | `/details/CHB-01-000RV1&type=3` | fiche servie |
-| `/details/CHB-01-000RV1` (sans le type) | fiche servie |
+| `/details/CHB-01-000RV1`, `/details/CHB-01-000RV1/` (sans le type) | redirection 301 vers `/details/CHB-01-000RV1&type=3` |
+| `/details/CHB-01-000RV1&type=3/` (barre oblique finale) | redirection 301 vers `/details/CHB-01-000RV1&type=3` |
+| `/details/CHB-01-000RV1?type=3` (type en chaîne de requête) | redirection 301 vers `/details/CHB-01-000RV1&type=3` |
+| `/details/chb-01-000rv1&type=3`, `/details/CHB-01-000RV1&type=99` (minuscules, mauvais type) | redirection 301 vers `/details/CHB-01-000RV1&type=3` |
 | `/details/CODE-INCONNU&type=3` | 404 |
 | `/agenda/CHB-01-000RV1&type=3`, `/nl/hebergements/gites/CHB-01-000RV1&type=3` | redirection 301 vers `/details/CHB-01-000RV1&type=3`, `/nl/details/CHB-01-000RV1&type=3` |
 
-La dernière ligne vient de l'ancien plugin PIVOT. Il servait aussi chaque fiche sous le chemin de la page de listing qui la montrait, et ces adresses restent dans les textes, les favoris et les moteurs de recherche. N'importe quel chemin est accepté, sur un ou plusieurs segments, pourvu qu'il se termine par `CODE&type=N` : une page renommée ou non reprise garde ainsi ses anciennes adresses. La redirection se coupe dans **PIVOT → Réglages → Affichage → Anciennes adresses de fiche** ; elle est active par défaut et reste sans effet sur un site qui n'a jamais utilisé l'ancien plugin.
+Une fiche n'a qu'une adresse : celle de sa balise canonique, de ses balises `hreflang`, du plan du site et des vignettes. Toute autre forme est redirigée vers elle, dans la même langue : `/nl/details/CHB-01-000RV1/` va vers `/nl/details/CHB-01-000RV1&type=3`. La balise canonique seule ne suffisait pas : Google retenait souvent une autre forme que celle déclarée. Les autres paramètres de l'adresse sont conservés (`?utm_source=…`). Seules les requêtes GET et HEAD sont redirigées.
 
-Seul le code sert à retrouver l'offre, en majuscules ou en minuscules. Les deux formes de code de PIVOT sont reconnues : avec tirets (`CHB-01-000RV1`) et avec soulignés (`CGT_0001_00000087`). Quand l'adresse demandée n'a pas de type, ou pas le bon, la fiche s'affiche quand même, et sa balise canonique indique l'adresse avec le type réel de l'offre.
+La redirection n'a pas lieu, et la fiche est servie telle quelle avec sa balise canonique, dans deux cas :
 
-WordPress ajoute d'habitude une barre oblique finale aux adresses par une redirection 301. Le plugin la désactive sur les fiches : `/details/CODE&type=3` reste tel quel.
+- le plugin ne sait pas donner à la langue en cours une adresse distincte de celle de la langue par défaut (Weglot, ou une extension non reconnue sans le filtre `pivot_language_url` ; **Cache et outils → Diagnostic** signale ces langues) : rediriger enverrait le visiteur vers l'autre langue ;
+- le début de l'adresse demandée, avant `details/`, ne correspond pas à celui de l'adresse canonique, parce que l'extension de traduction a réécrit l'adresse reçue : rediriger risquerait une boucle.
+
+Le filtre `pivot_detail_redirect` change l'adresse de destination, ou coupe la redirection en renvoyant une chaîne vide.
+
+La dernière ligne du tableau vient de l'ancien plugin PIVOT. Il servait aussi chaque fiche sous le chemin de la page de listing qui la montrait, et ces adresses restent dans les textes, les favoris et les moteurs de recherche. N'importe quel chemin est accepté, sur un ou plusieurs segments, pourvu qu'il se termine par `CODE&type=N` : une page renommée ou non reprise garde ainsi ses anciennes adresses. La redirection se coupe dans **PIVOT → Réglages → Affichage → Anciennes adresses de fiche** ; elle est active par défaut et reste sans effet sur un site qui n'a jamais utilisé l'ancien plugin.
+
+Seul le code sert à retrouver l'offre, en majuscules ou en minuscules. Les deux formes de code de PIVOT sont reconnues : avec tirets (`CHB-01-000RV1`) et avec soulignés (`CGT_0001_00000087`). Le type de l'adresse canonique est le type réel de l'offre, lu dans PIVOT, quel que soit celui de l'adresse demandée. Une offre dont PIVOT ne donne pas le type garde l'adresse sans type.
+
+WordPress ajoute d'habitude une barre oblique finale aux adresses par une redirection 301. Le plugin la désactive sur les fiches : `/details/CODE&type=3` reste tel quel, et c'est la forme avec barre oblique qui est redirigée.
 
 ---
 
@@ -447,6 +459,7 @@ WordPress ajoute d'habitude une barre oblique finale aux adresses par une redire
 - `/llms.txt` : le sommaire du site à l'usage des agents conversationnels (format [llmstxt.org](https://llmstxt.org)), avec les pages de listing de chaque langue et leur description, puis le plan du site et les index JSON. Un fichier `llms.txt` déposé à la racine du site l'emporte.
 - Plan du site et `llms.txt` se désactivent dans **PIVOT → Réglages**, section Affichage.
 - Une offre introuvable renvoie un vrai 404, jamais une page vide indexable.
+- Une fiche n'a qu'une adresse : ses autres formes (sans le type, `?type=`, barre oblique finale) sont redirigées en 301 vers son adresse canonique. Voir [URL des fiches détail](#url-des-fiches-détail).
 - Si Yoast SEO est actif, la canonique est alignée automatiquement. Sur les pages du plugin, ses balises Open Graph et Twitter sont retirées : celles du plugin, avec l'image de la page ou de l'offre, restent seules, au lieu de passer après le logo du site. Avec une autre extension SEO, vérifiez qu'Open Graph et la méta description ne sortent pas en double sur les pages du plugin.
 
 ---
@@ -929,6 +942,7 @@ Le nombre de colonnes d'une page de listing se règle dans son écran d'édition
 | `pivot_timezone` | fuseau des heures d'événement publiées en JSON-LD (`Europe/Brussels` par défaut) |
 | `pivot_listing_image` | image de partage (`og:image`) d'une page de listing |
 | `pivot_sitemap_urls` | adresses publiées dans le plan du site XML |
+| `pivot_detail_redirect` | destination de la redirection 301 d'une fiche demandée sous une autre forme que son adresse canonique ; chaîne vide pour la couper (`$target`, `$requested`, `$offer`) |
 | `pivot_llms_txt` | contenu de `/llms.txt` |
 | `pivot_field_control_map` | contrôle de filtre proposé pour chaque type de champ |
 | `pivot_onboarding_tours` | étapes des visites guidées |

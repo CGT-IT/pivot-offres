@@ -157,6 +157,7 @@ class Pivot_Tools {
 			'thesaurus' => __( 'Thesaurus', 'pivot-offres' ),
 			'build'     => __( 'États de construction', 'pivot-offres' ),
 			'raw'       => __( 'Réponses brutes', 'pivot-offres' ),
+			'media'     => __( 'Vérification des photos', 'pivot-offres' ),
 		);
 
 		echo '<h2>' . esc_html__( 'Cache', 'pivot-offres' ) . '</h2>';

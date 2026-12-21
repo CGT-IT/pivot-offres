@@ -863,6 +863,18 @@ msgstr "Publish hreflang tags between language versions"
 msgid "Les pages du plugin ne sont pas des articles WordPress : les extensions de traduction ne publient pas leurs alternates. Laissez cette case cochée sur un site multilingue."
 msgstr "The plugin's pages are not WordPress posts: translation plugins do not publish their alternates. Leave this box ticked on a multilingual site."
 
+#: admin/class-pivot-settings.php
+msgid "Fiches non traduites"
+msgstr "Untranslated detail pages"
+
+#: admin/class-pivot-settings.php
+msgid "Ne pas indexer une fiche dans une langue où son descriptif n'est pas traduit"
+msgstr "Do not index a detail page in a language where its description is not translated"
+
+#: admin/class-pivot-settings.php
+msgid "Sans traduction, la fiche reprend le texte français : les moteurs y voient un doublon de la page française. Elle reste accessible aux visiteurs, mais porte noindex et sort des liens hreflang et du plan du site. Le plan du site suit à la reconstruction suivante des index."
+msgstr "Without a translation, the detail page shows the French text: search engines see it as a duplicate of the French page. It stays available to visitors, but gets noindex and leaves the hreflang links and the sitemap. The sitemap follows at the next index rebuild."
+
 msgid "Durées de cache"
 msgstr "Cache durations"
 
@@ -1123,6 +1135,10 @@ msgstr "Build states"
 
 msgid "Réponses brutes"
 msgstr "Raw responses"
+
+#: admin/class-pivot-tools.php
+msgid "Vérification des photos"
+msgstr "Photo checks"
 
 msgid "Cache"
 msgstr "Cache"
@@ -1652,11 +1668,11 @@ msgstr "Description"
 msgid "Plan du site"
 msgstr "Sitemap"
 
-msgid "Ajouter les pages de listing et les fiches au plan du site XML de WordPress"
-msgstr "Add listing pages and detail pages to the WordPress XML sitemap"
+msgid "Ajouter les pages de listing et les fiches au plan du site XML (WordPress ou Yoast SEO)"
+msgstr "Add listing pages and detail pages to the XML sitemap (WordPress or Yoast SEO)"
 
-msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Sans effet si une extension SEO remplace le plan du site de WordPress par le sien."
-msgstr "Addresses are read from the indexes already built, without calling PIVOT. No effect if an SEO plugin replaces the WordPress sitemap with its own."
+msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Avec Yoast SEO, elles rejoignent son plan du site (sitemap_index.xml). Sans effet avec une autre extension SEO qui remplace le plan du site de WordPress par le sien."
+msgstr "Addresses are read from the indexes already built, without calling PIVOT. With Yoast SEO, they join its sitemap (sitemap_index.xml). No effect with another SEO plugin that replaces the WordPress sitemap with its own."
 
 msgid "Fichier llms.txt"
 msgstr "llms.txt file"

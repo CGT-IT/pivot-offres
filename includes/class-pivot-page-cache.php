@@ -112,6 +112,23 @@ class Pivot_Page_Cache {
 	}
 
 	/**
+	 * Vide la fiche d'une offre, dans chaque langue.
+	 *
+	 * Pour un changement que seul le rendu voit, comme une photo
+	 * introuvable retirée de la galerie (Pivot_Media).
+	 *
+	 * @param string $code Code de l'offre.
+	 * @param int    $type Type d'offre, 0 s'il n'est pas connu.
+	 */
+	public static function flush_offer( $code, $type = 0 ) {
+		if ( ! self::available() ) {
+			return;
+		}
+
+		self::flush( self::detail_urls( $code, (int) $type ), array(), 'photos de l\'offre ' . $code );
+	}
+
+	/**
 	 * Adresses d'une page de listing : chaque langue, chaque page.
 	 *
 	 * @param array $listing Configuration.

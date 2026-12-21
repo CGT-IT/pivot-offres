@@ -386,6 +386,7 @@ class Pivot_Templates {
 		}
 
 		wp_enqueue_style( 'pivot-offres', PIVOT_URL . 'assets/css/pivot.css', array(), PIVOT_VERSION );
+		Pivot_Media::enqueue_script();
 
 		// Fermé aujourd'hui ou non : décidé à la date du visiteur, sur les
 		// vignettes comme sur la fiche (Pivot_Closures).
@@ -588,6 +589,72 @@ class Pivot_Templates {
 	 * @return string
 	 */
 	public static function offer_description( $offer, $words = 0, $lang = null ) {
+		return self::description_in( $offer, $words, $lang );
+	}
+
+	/**
+	 * L'offre est-elle traduite dans une langue ?
+	 *
+	 * PIVOT porte le français sous l'urn nue et les traductions sous l'urn
+	 * préfixée (nl:urn:fld:descmarket). Sans traduction, la fiche reprend le
+	 * texte français : la page néerlandaise affiche du français, et Google
+	 * voit un doublon de la page française (audit SEO, point 9.1.1).
+	 *
+	 * Une offre est traduite si son descriptif existe dans la langue. Une
+	 * offre sans aucun descriptif n'a rien à traduire : elle est réputée
+	 * traduite. Le français l'est toujours.
+	 *
+	 * @param array  $offer Offre.
+	 * @param string $lang  Langue du site.
+	 * @return bool
+	 */
+	public static function offer_translated( $offer, $lang ) {
+		if ( 'fr' === Pivot_I18n::content_lang( $lang ) ) {
+			return true;
+		}
+
+		/** Ce filtre est documenté dans offer_description(). */
+		$urns     = (array) apply_filters( 'pivot_description_urns', array( 'urn:fld:descmarket' ), $lang );
+		$has_text = false;
+
+		foreach ( $urns as $urn ) {
+			foreach ( Pivot_Fields::urn_variants( $urn, $lang ) as $candidate ) {
+				$value = pivot_get( $offer, array( 'by_urn', $candidate, 0, 'value' ), '' );
+
+				if ( ! is_string( $value ) || '' === pivot_plain_text( $value ) ) {
+					continue;
+				}
+
+				// Le texte existe dans la langue demandée.
+				if ( Pivot_Fields::urn_lang( $candidate ) ) {
+					return true;
+				}
+
+				$has_text = true;
+			}
+		}
+
+		$translated = ! $has_text;
+
+		/**
+		 * Permet de décider si une offre est traduite dans une langue.
+		 *
+		 * @param bool   $translated Traduite.
+		 * @param array  $offer      Offre normalisée.
+		 * @param string $lang       Langue.
+		 */
+		return (bool) apply_filters( 'pivot_offer_translated', $translated, $offer, $lang );
+	}
+
+	/**
+	 * Descriptif d'une offre dans une langue, à défaut en français.
+	 *
+	 * @param array       $offer Offre.
+	 * @param int         $words Nombre de mots, 0 pour tout.
+	 * @param string|null $lang  Langue.
+	 * @return string
+	 */
+	private static function description_in( $offer, $words = 0, $lang = null ) {
 		$lang = $lang ? $lang : Pivot_I18n::current();
 
 		/**
@@ -845,13 +912,24 @@ class Pivot_Templates {
 	 * @return string
 	 */
 	public function offer_image( $offer, $thumb = null ) {
-		$media_code = pivot_get( $offer, 'media.default.code' );
+		// La première photo qui n'est pas connue comme introuvable : une
+		// image de partage ou un JSON-LD qui pointent vers une erreur 500 ne
+		// servent à rien.
+		$media_code = '';
 
-		if ( ! $media_code ) {
-			$media_code = pivot_get( $offer, 'media.others.0.code' );
+		foreach ( array_merge( array( pivot_get( $offer, 'media.default' ) ), (array) pivot_get( $offer, 'media.others', array() ) ) as $media ) {
+			$candidate = (string) pivot_get( $media, 'code', '' );
+
+			if ( '' !== $candidate && ! Pivot_Media::is_broken( $candidate ) ) {
+				$media_code = $candidate;
+				break;
+			}
 		}
 
-		if ( ! $media_code ) {
+		$has_media = pivot_get( $offer, 'media.default.code' ) || pivot_get( $offer, 'media.others.0.code' );
+
+		// Sans aucun média, PIVOT sert l'image de l'offre sous son propre code.
+		if ( ! $media_code && ! $has_media ) {
 			$media_code = pivot_get( $offer, 'code' );
 		}
 
@@ -886,7 +964,9 @@ class Pivot_Templates {
 			$seen[]    = $code;
 		}
 
-		return $gallery;
+		// Sans les photos supprimées dans PIVOT, qui s'affichaient en cadre
+		// vide ; les autres sont vérifiées en tâche de fond (Pivot_Media).
+		return Pivot_Media::usable( $gallery, (string) pivot_get( $offer, 'code', '' ), (int) pivot_get( $offer, 'type', 0 ) );
 	}
 
 	/**

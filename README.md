@@ -419,34 +419,59 @@ Une fiche est publiée à l'adresse `https://exemple.be/details/CODEPIVOT&type=I
 | Adresse demandée | Résultat |
 |---|---|
 | `/details/CHB-01-000RV1&type=3` | fiche servie |
-| `/details/CHB-01-000RV1` (sans le type) | fiche servie |
+| `/details/CHB-01-000RV1`, `/details/CHB-01-000RV1/` (sans le type) | redirection 301 vers `/details/CHB-01-000RV1&type=3` |
+| `/details/CHB-01-000RV1&type=3/` (barre oblique finale) | redirection 301 vers `/details/CHB-01-000RV1&type=3` |
+| `/details/CHB-01-000RV1?type=3` (type en chaîne de requête) | redirection 301 vers `/details/CHB-01-000RV1&type=3` |
+| `/details/chb-01-000rv1&type=3`, `/details/CHB-01-000RV1&type=99` (minuscules, mauvais type) | redirection 301 vers `/details/CHB-01-000RV1&type=3` |
 | `/details/CODE-INCONNU&type=3` | 404 |
 | `/agenda/CHB-01-000RV1&type=3`, `/nl/hebergements/gites/CHB-01-000RV1&type=3` | redirection 301 vers `/details/CHB-01-000RV1&type=3`, `/nl/details/CHB-01-000RV1&type=3` |
 
-La dernière ligne vient de l'ancien plugin PIVOT. Il servait aussi chaque fiche sous le chemin de la page de listing qui la montrait, et ces adresses restent dans les textes, les favoris et les moteurs de recherche. N'importe quel chemin est accepté, sur un ou plusieurs segments, pourvu qu'il se termine par `CODE&type=N` : une page renommée ou non reprise garde ainsi ses anciennes adresses. La redirection se coupe dans **PIVOT → Réglages → Affichage → Anciennes adresses de fiche** ; elle est active par défaut et reste sans effet sur un site qui n'a jamais utilisé l'ancien plugin.
+Une fiche n'a qu'une adresse : celle de sa balise canonique, de ses balises `hreflang`, du plan du site et des vignettes. Toute autre forme est redirigée vers elle, dans la même langue : `/nl/details/CHB-01-000RV1/` va vers `/nl/details/CHB-01-000RV1&type=3`. La balise canonique seule ne suffisait pas : Google retenait souvent une autre forme que celle déclarée. Les autres paramètres de l'adresse sont conservés (`?utm_source=…`). Seules les requêtes GET et HEAD sont redirigées.
 
-Seul le code sert à retrouver l'offre, en majuscules ou en minuscules. Les deux formes de code de PIVOT sont reconnues : avec tirets (`CHB-01-000RV1`) et avec soulignés (`CGT_0001_00000087`). Quand l'adresse demandée n'a pas de type, ou pas le bon, la fiche s'affiche quand même, et sa balise canonique indique l'adresse avec le type réel de l'offre.
+La redirection n'a pas lieu, et la fiche est servie telle quelle avec sa balise canonique, dans deux cas :
 
-WordPress ajoute d'habitude une barre oblique finale aux adresses par une redirection 301. Le plugin la désactive sur les fiches : `/details/CODE&type=3` reste tel quel.
+- le plugin ne sait pas donner à la langue en cours une adresse distincte de celle de la langue par défaut (Weglot, ou une extension non reconnue sans le filtre `pivot_language_url` ; **Cache et outils → Diagnostic** signale ces langues) : rediriger enverrait le visiteur vers l'autre langue ;
+- le début de l'adresse demandée, avant `details/`, ne correspond pas à celui de l'adresse canonique, parce que l'extension de traduction a réécrit l'adresse reçue : rediriger risquerait une boucle.
+
+Le filtre `pivot_detail_redirect` change l'adresse de destination, ou coupe la redirection en renvoyant une chaîne vide.
+
+La dernière ligne du tableau vient de l'ancien plugin PIVOT. Il servait aussi chaque fiche sous le chemin de la page de listing qui la montrait, et ces adresses restent dans les textes, les favoris et les moteurs de recherche. N'importe quel chemin est accepté, sur un ou plusieurs segments, pourvu qu'il se termine par `CODE&type=N` : une page renommée ou non reprise garde ainsi ses anciennes adresses. La redirection se coupe dans **PIVOT → Réglages → Affichage → Anciennes adresses de fiche** ; elle est active par défaut et reste sans effet sur un site qui n'a jamais utilisé l'ancien plugin.
+
+Seul le code sert à retrouver l'offre, en majuscules ou en minuscules. Les deux formes de code de PIVOT sont reconnues : avec tirets (`CHB-01-000RV1`) et avec soulignés (`CGT_0001_00000087`). Le type de l'adresse canonique est le type réel de l'offre, lu dans PIVOT, quel que soit celui de l'adresse demandée. Une offre dont PIVOT ne donne pas le type garde l'adresse sans type.
+
+WordPress ajoute d'habitude une barre oblique finale aux adresses par une redirection 301. Le plugin la désactive sur les fiches : `/details/CODE&type=3` reste tel quel, et c'est la forme avec barre oblique qui est redirigée.
 
 ---
 
 ## Référencement
 
 - Titre, méta description et canonique sur les listes et les fiches ; `rel="prev"`/`rel="next"` sur les pages paginées. Une page de listing sans description SEO saisie prend le début de son introduction ; toute méta description est coupée à 160 caractères, sur un espace.
+- Titre d'une fiche : le type, le nom, la localité, et pour un événement le mois et l'année de la période présentée — « Gîte Le Vieux Moulin, Mellier », « Restaurant Au couillon, Neufchâteau », « Brame du cerf, Fauvillers, septembre 2027 ». La date distingue les éditions d'un événement qui revient chaque année.
+  - Le type n'est mis que pour les types dont le libellé PIVOT se lit comme un nom commun : hôtel, gîte, chambre d'hôtes, meublé, camping, village de vacances, aires et endroits de camp, producteur, artisan, boutique de terroir ; la restauration devient « Restaurant ». Il est omis quand le nom le dit déjà (« Camping de la Sûre », « Brasserie du Lac »), la localité quand le nom la contient.
+  - Le nom du site n'est ajouté que si le titre complet tient en 65 caractères.
+  - Filtres : `pivot_detail_title_parts` (éléments `type`, `name`, `locality`, `date`) et `pivot_title_type_label` (type placé avant le nom).
 - Open Graph et Twitter Card. L'image de partage d'une page de listing est son **image d'en-tête**, à défaut celle de la première offre affichée ; le filtre `pivot_listing_image` peut la remplacer.
 - JSON-LD, seule source de données structurées (les gabarits ne portent plus de micro-données `itemprop`, qui décrivaient une seconde entité pour la même offre) :
   - sur les listes, un `CollectionPage` et l'`ItemList` des offres affichées ;
   - sur les fiches, un `WebPage` (langue, date de modification de l'offre), l'offre elle-même et un `BreadcrumbList`.
 - Le type schema.org de l'offre suit le type PIVOT (`Hotel`, `BedAndBreakfast`, `Campground`, `Event`, `Restaurant`, `TouristTrip`…), à défaut sa famille. Les propriétés suivent le type :
-  - un événement porte ses dates (la prochaine période, heures comprises) et son lieu. Sans date lisible, il est décrit comme `TouristAttraction`, Google rejetant un `Event` sans date de début ;
+  - un événement porte ses dates (la prochaine période, heures comprises) et son lieu. Sans date lisible, il est décrit comme `TouristAttraction`, Google rejetant un `Event` sans date de début. Les autres propriétés qui conditionnent l'encadré Événements de Google :
+    - le **lieu** (`location`) prend le nom du champ « lieu de l'événement » (`urn:fld:lieuevt`), à défaut celui d'une salle (type 24) liée comme offre connexe, à défaut la commune ; l'adresse et les coordonnées sont celles de l'événement, à défaut celles de la salle ;
+    - l'**organisateur** (`organizer`) est le contact lié comme « Organisation » (`urn:lnk:contact:orga`), à défaut une structure événementielle, un « MICE - Organisateur » ou une structure associative liée, avec son site, son téléphone et son courriel ;
+    - le **prix** (`offers`) : un `Offer` à 0 € et `isAccessibleForFree` si la case « gratuit » (`urn:fld:tarifind:gratuite`) est cochée, sinon les prix minimum et maximum par public (`urn:fld:tarifind:pmin:adult`, `…:pmax:enfant`, prévente…) : un `Offer` pour un seul montant, un `AggregateOffer` de la fourchette pour plusieurs. Son adresse est le site de réservation de l'offre, à défaut la fiche. Le filtre `pivot_event_prices` corrige les montants retenus ;
   - un itinéraire porte son point de départ (`itinerary`) ;
   - un lieu ou un établissement porte adresse, coordonnées GPS, téléphone, équipements (`amenityFeature`) ; un établissement, en plus, son courriel, et un hébergement son classement (`starRating`) et son nombre de chambres ;
   - `sameAs` rassemble le site officiel et les réseaux sociaux, sans les sites de réservation.
 - Plan du site : les pages de listing et les fiches de toutes les langues sont ajoutées au plan du site XML de WordPress (`wp-sitemap-pivot-listings-1.xml`, `wp-sitemap-pivot-offers-1.xml`). Les adresses viennent des index déjà construits : aucun appel à PIVOT.
+  - Avec **Yoast SEO**, qui remplace le plan du site de WordPress par le sien, les mêmes adresses entrent dans son index `sitemap_index.xml`, sous `pivot-listings-sitemap.xml` et `pivot-offers-sitemap.xml` (`pivot-offers-sitemap2.xml`… au-delà du nombre d'adresses par plan de Yoast, 1 000 par défaut). Ce branchement n'existe que si Yoast est actif et que son plan du site est activé ; le cache des plans de Yoast est vidé à chaque mise à jour d'un index. Le lien du plan du site dans `llms.txt` suit.
 - `/llms.txt` : le sommaire du site à l'usage des agents conversationnels (format [llmstxt.org](https://llmstxt.org)), avec les pages de listing de chaque langue et leur description, puis le plan du site et les index JSON. Un fichier `llms.txt` déposé à la racine du site l'emporte.
 - Plan du site et `llms.txt` se désactivent dans **PIVOT → Réglages**, section Affichage.
 - Une offre introuvable renvoie un vrai 404, jamais une page vide indexable.
+- Fiches non traduites : sans descriptif dans la langue (`nl:urn:fld:descmarket` pour le néerlandais), une fiche reprend le texte français et fait doublon avec la page française. Sur un site multilingue, elle reste accessible aux visiteurs mais porte `noindex, follow` (balise robots du cœur, ou celle de Yoast SEO), sort des `hreflang` des autres langues et du plan du site. Une offre sans aucun descriptif n'a rien à traduire et reste indexée ; le français l'est toujours. Réglage **PIVOT → Réglages → Langues → Fiches non traduites**, coché par défaut ; le plan du site suit à la reconstruction suivante des index (marque `nt` de l'entrée d'index). Filtre `pivot_offer_translated`.
+- Photos supprimées dans PIVOT : une photo encore liée à l'offre mais effacée chez PIVOT répond par une erreur 500 (`[EPI007] Error reading image`), un code de média inconnu par une icône générique ; la galerie affichait un cadre vide. Deux niveaux les retirent :
+  - dans le navigateur, `assets/js/pivot-images.js` (chargé dans l'en-tête des pages du plugin et des contenus qui utilisent le shortcode) retire toute photo qui échoue : de la galerie (la suivante prend la grande place), des vignettes (les pastilles de fermeture restent) et de la bulle de carte ;
+  - sur le serveur, les photos d'une fiche affichée sont vérifiées en tâche de fond (`pivot_check_media`, une miniature par photo), une fois par mois, une fois par semaine pour une photo introuvable. Une photo introuvable sort de la galerie, de l'image de partage et du JSON-LD ; la vignette des listes prend la photo suivante à la prochaine écriture de l'index ; la fiche est vidée du cache de page et le journal le note. Les résultats sont dans le groupe de cache **Vérification des photos** ; le filtre `pivot_check_media` coupe la vérification côté serveur.
+- Une fiche n'a qu'une adresse : ses autres formes (sans le type, `?type=`, barre oblique finale) sont redirigées en 301 vers son adresse canonique. Voir [URL des fiches détail](#url-des-fiches-détail).
 - Si Yoast SEO est actif, la canonique est alignée automatiquement. Sur les pages du plugin, ses balises Open Graph et Twitter sont retirées : celles du plugin, avec l'image de la page ou de l'offre, restent seules, au lieu de passer après le logo du site. Avec une autre extension SEO, vérifiez qu'Open Graph et la méta description ne sortent pas en double sur les pages du plugin.
 
 ---
@@ -981,12 +1006,18 @@ Le nombre de colonnes d'une page de listing se règle dans son écran d'édition
 | `pivot_template_hierarchy` | ajouter ou réordonner les gabarits candidats |
 | `pivot_listing_index` | modifier l'index complet avant écriture |
 | `pivot_offer_schema` | ajuster le JSON-LD d'une offre |
+| `pivot_detail_title_parts` | éléments du titre d'une fiche : type, nom, localité, date |
+| `pivot_title_type_label` | type placé avant le nom dans le titre d'une fiche |
+| `pivot_offer_translated` | décider si une offre est traduite dans une langue (noindex, hreflang, plan du site) |
+| `pivot_check_media` | vérifier ou non, en tâche de fond, les photos des fiches affichées |
+| `pivot_event_prices` | montants (en euros) retenus pour le prix d'un événement dans le JSON-LD |
 | `pivot_schema_type_map` | correspondance type PIVOT → type schema.org |
 | `pivot_timezone` | fuseau des heures d'événement publiées en JSON-LD et envoyées aux agendas (`Europe/Brussels` par défaut) |
 | `pivot_calendar_event` | retoucher une entrée d'agenda : titre, description, lieu (`$event`, `$source` — l'offre, ou sa fiche neutre pour l'agenda d'une page —, `$period`, `$lang`) |
 | `pivot_calendar_links` | entrées du menu « Ajouter à mon agenda » (`ics`, `google`, `outlook`) |
 | `pivot_listing_image` | image de partage (`og:image`) d'une page de listing |
 | `pivot_sitemap_urls` | adresses publiées dans le plan du site XML |
+| `pivot_detail_redirect` | destination de la redirection 301 d'une fiche demandée sous une autre forme que son adresse canonique ; chaîne vide pour la couper (`$target`, `$requested`, `$offer`) |
 | `pivot_llms_txt` | contenu de `/llms.txt` |
 | `pivot_field_control_map` | contrôle de filtre proposé pour chaque type de champ |
 | `pivot_onboarding_tours` | étapes des visites guidées |
@@ -1054,6 +1085,8 @@ pivot-offres/
 │   ├── class-pivot-calendar.php  « Ajouter à mon agenda » (.ics, Google Agenda, Outlook.com) et export de l'agenda d'une page
 │   ├── class-pivot-seo.php       titres, canoniques, JSON-LD, llms.txt
 │   ├── class-pivot-sitemap.php   pages de listing et fiches dans le plan du site XML
+│   ├── class-pivot-media.php     photos supprimées dans PIVOT : vérification et retrait
+│   ├── class-pivot-sitemap-yoast.php   les mêmes dans le plan du site de Yoast SEO
 │   ├── class-pivot-templates.php rendu et aides d'affichage
 │   ├── class-pivot-admin-bar.php boutons « Rafraîchir l'offre » (fiches) et « Reconstruire l'index » (listings)
 │   ├── class-pivot-page-cache.php purge du cache de page de W3 Total Cache

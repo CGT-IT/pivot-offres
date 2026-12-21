@@ -583,8 +583,25 @@ class Pivot_Index_Builder {
 			$record['lng'] = round( (float) $lng, 6 );
 		}
 
-		$media_code   = pivot_get( $offer, 'media.default.code', $code );
-		$record['i']  = pivot_image_url( $media_code );
+		$media_code = pivot_get( $offer, 'media.default.code', $code );
+
+		// Photo supprimée dans PIVOT (Pivot_Media) : la suivante, ou aucune.
+		if ( Pivot_Media::is_broken( $media_code ) ) {
+			$media_code = '';
+
+			foreach ( (array) pivot_get( $offer, 'media.others', array() ) as $media ) {
+				$candidate = (string) pivot_get( $media, 'code', '' );
+
+				if ( '' !== $candidate && ! Pivot_Media::is_broken( $candidate ) ) {
+					$media_code = $candidate;
+					break;
+				}
+			}
+		}
+
+		if ( $media_code ) {
+			$record['i'] = pivot_image_url( $media_code );
+		}
 
 		// Champs traduits.
 		$type_labels = (array) pivot_get( $offer, 'type_labels', array() );
@@ -624,6 +641,12 @@ class Pivot_Index_Builder {
 			$description = Pivot_Templates::offer_description( $offer, 32, $lang );
 			if ( $description ) {
 				$record['descriptions'][ $lang ] = $description;
+			}
+
+			// Langue sans traduction du descriptif : la fiche n'y est pas
+			// indexée et sort du plan du site (Pivot_Seo::hide_untranslated()).
+			if ( ! Pivot_Templates::offer_translated( $offer, $lang ) ) {
+				$record['ut'][] = $lang;
 			}
 		}
 
@@ -1685,6 +1708,10 @@ class Pivot_Index_Builder {
 		}
 
 		$item['u'] = Pivot_Rewrites::detail_url( $code, (int) pivot_get( $record, 't', 0 ), $lang );
+
+		if ( in_array( $lang, (array) pivot_get( $record, 'ut', array() ), true ) ) {
+			$item['nt'] = 1;
+		}
 
 		$facets = (array) pivot_get( $record, 'facets', array() );
 

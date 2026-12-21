@@ -863,6 +863,18 @@ msgstr "Die hreflang-Tags zwischen den Sprachversionen veröffentlichen"
 msgid "Les pages du plugin ne sont pas des articles WordPress : les extensions de traduction ne publient pas leurs alternates. Laissez cette case cochée sur un site multilingue."
 msgstr "Die Seiten des Plugins sind keine WordPress-Beiträge: Übersetzungs-Plugins veröffentlichen deren Alternates nicht. Lassen Sie dieses Kästchen auf einer mehrsprachigen Website angehakt."
 
+#: admin/class-pivot-settings.php
+msgid "Fiches non traduites"
+msgstr "Nicht übersetzte Detailseiten"
+
+#: admin/class-pivot-settings.php
+msgid "Ne pas indexer une fiche dans une langue où son descriptif n'est pas traduit"
+msgstr "Eine Detailseite nicht indexieren lassen in einer Sprache, in der ihre Beschreibung nicht übersetzt ist"
+
+#: admin/class-pivot-settings.php
+msgid "Sans traduction, la fiche reprend le texte français : les moteurs y voient un doublon de la page française. Elle reste accessible aux visiteurs, mais porte noindex et sort des liens hreflang et du plan du site. Le plan du site suit à la reconstruction suivante des index."
+msgstr "Ohne Übersetzung übernimmt die Detailseite den französischen Text: Suchmaschinen sehen darin ein Duplikat der französischen Seite. Sie bleibt für Besucher erreichbar, erhält aber noindex und wird aus den hreflang-Links und der Sitemap entfernt. Die Sitemap folgt bei der nächsten Neuerstellung der Indizes."
+
 msgid "Durées de cache"
 msgstr "Cache-Dauer"
 
@@ -1123,6 +1135,10 @@ msgstr "Aufbaustatus"
 
 msgid "Réponses brutes"
 msgstr "Rohantworten"
+
+#: admin/class-pivot-tools.php
+msgid "Vérification des photos"
+msgstr "Prüfung der Fotos"
 
 msgid "Cache"
 msgstr "Cache"
@@ -1652,11 +1668,11 @@ msgstr "Beschreibung"
 msgid "Plan du site"
 msgstr "Sitemap"
 
-msgid "Ajouter les pages de listing et les fiches au plan du site XML de WordPress"
-msgstr "Listenseiten und Detailseiten zur XML-Sitemap von WordPress hinzufügen"
+msgid "Ajouter les pages de listing et les fiches au plan du site XML (WordPress ou Yoast SEO)"
+msgstr "Listenseiten und Detailseiten zur XML-Sitemap hinzufügen (WordPress oder Yoast SEO)"
 
-msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Sans effet si une extension SEO remplace le plan du site de WordPress par le sien."
-msgstr "Die Adressen werden aus den bereits erstellten Indizes gelesen, ohne Aufruf von PIVOT. Ohne Wirkung, wenn eine SEO-Erweiterung die WordPress-Sitemap durch ihre eigene ersetzt."
+msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Avec Yoast SEO, elles rejoignent son plan du site (sitemap_index.xml). Sans effet avec une autre extension SEO qui remplace le plan du site de WordPress par le sien."
+msgstr "Die Adressen werden aus den bereits erstellten Indizes gelesen, ohne Aufruf von PIVOT. Mit Yoast SEO werden sie in dessen Sitemap (sitemap_index.xml) aufgenommen. Ohne Wirkung mit einer anderen SEO-Erweiterung, die die WordPress-Sitemap durch ihre eigene ersetzt."
 
 msgid "Fichier llms.txt"
 msgstr "Datei llms.txt"

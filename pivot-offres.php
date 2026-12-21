@@ -67,6 +67,7 @@ require_once PIVOT_DIR . 'includes/class-pivot-sitemap.php';
 require_once PIVOT_DIR . 'includes/class-pivot-templates.php';
 require_once PIVOT_DIR . 'includes/class-pivot-admin-bar.php';
 require_once PIVOT_DIR . 'includes/class-pivot-page-cache.php';
+require_once PIVOT_DIR . 'includes/class-pivot-media.php';
 require_once PIVOT_DIR . 'includes/class-pivot-shortcodes.php';
 require_once PIVOT_DIR . 'includes/class-pivot-legacy-shortcodes.php';
 require_once PIVOT_DIR . 'includes/class-pivot-cron.php';
@@ -232,6 +233,7 @@ final class Pivot_Offres {
 		Pivot_Templates::instance();
 		Pivot_Admin_Bar::instance();
 		Pivot_Page_Cache::instance();
+		Pivot_Media::instance();
 		Pivot_Shortcodes::instance();
 		Pivot_Legacy_Shortcodes::instance();
 		Pivot_Seo::instance();

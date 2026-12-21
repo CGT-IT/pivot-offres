@@ -221,6 +221,13 @@ get_header();
 		</form>
 	<?php endif; ?>
 
+	<?php
+	// Événements de la page dans un agenda (.ics), tels que les filtres les
+	// gardent. Hors du formulaire des critères : un formulaire ne s'imbrique
+	// pas dans un autre. Rien si la page n'a pas d'événement.
+	echo pivot_calendar_listing_button( $pivot_listing ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé par Pivot_Calendar::listing_button().
+	?>
+
 	<?php if ( $pivot_map ) : ?>
 		<section class="pivot-map-zone" aria-label="<?php esc_attr_e( 'Carte des offres', 'pivot-offres' ); ?>">
 			<div id="pivot-map" class="pivot-map"

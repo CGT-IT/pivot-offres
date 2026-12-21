@@ -810,52 +810,11 @@ class Pivot_Seo {
 	 * @return array startDate et, si elle est connue, endDate ; vide sans date lisible.
 	 */
 	private static function event_dates( $offer ) {
-		$periods = array();
-
-		foreach ( Pivot_Fields::find_all( $offer, 'urn:obj:date' ) as $object ) {
-			$get = static function ( $suffix ) use ( $object ) {
-				$value = pivot_get( $object, array( 'by_urn', 'urn:fld:date:' . $suffix, 0, 'value' ), '' );
-
-				return is_string( $value ) ? trim( $value ) : '';
-			};
-
-			$start = pivot_parse_date( $get( 'datedeb' ) );
-			$end   = pivot_parse_date( $get( 'datefin' ) );
-
-			if ( ! $start && ! $end ) {
-				// Certaines offres ne remplissent que l'intervalle consolidé.
-				$range = $get( 'daterange' );
-
-				if ( false !== strpos( $range, '-' ) ) {
-					list( $start, $end ) = array_map( 'pivot_parse_date', array_map( 'trim', explode( '-', $range, 2 ) ) );
-				}
-			}
-
-			$start = $start ? $start : $end;
-			$end   = $end ? $end : $start;
-
-			if ( ! $start ) {
-				continue;
-			}
-
-			$periods[] = array(
-				'start' => min( $start, $end ),
-				'end'   => max( $start, $end ),
-				'open'  => $get( 'houv1' ),
-				'close' => $get( 'hferm1' ),
-			);
-		}
+		$periods = Pivot_Fields::event_periods( $offer );
 
 		if ( ! $periods ) {
 			return array();
 		}
-
-		usort(
-			$periods,
-			static function ( $a, $b ) {
-				return $a['start'] <=> $b['start'];
-			}
-		);
 
 		$today  = (int) current_time( 'Ymd' );
 		$chosen = end( $periods );

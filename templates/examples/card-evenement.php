@@ -99,6 +99,12 @@ $dates  = (array) pivot_get( $item, 'x.date.values', array() );
 			</a>
 		</p>
 
+		<?php
+		// Fichier .ics, Google Agenda, Outlook.com : le bouton ne prend que le
+		// code, les dates sont lues au moment du clic.
+		echo pivot_calendar_button( $code, array( 'name' => $name ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé par Pivot_Calendar::button().
+		?>
+
 	</div>
 
 </article>

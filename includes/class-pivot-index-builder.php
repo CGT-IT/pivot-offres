@@ -48,8 +48,10 @@ class Pivot_Index_Builder {
 	 * 3 : fichier GPX (clé g), pour le tracé sur la carte du listing.
 	 * 4 : valeur du champ de tri de la page (clé sort), voir sorted() ;
 	 *     périodes d'un événement (clé dt), pour le tri des shortcodes.
+	 * 5 : périodes d'un événement avec leurs heures (clé ev), pour l'agenda
+	 *     de la page (Pivot_Calendar). Elles restent côté serveur.
 	 */
-	const RECORD_FORMAT = 4;
+	const RECORD_FORMAT = 5;
 
 	/** @var array Index déjà décodés pendant cette requête. */
 	private static $read_memo = array();
@@ -222,6 +224,7 @@ class Pivot_Index_Builder {
 
 		Pivot_Cache::delete( self::STATE_GROUP, 'state|' . $listing_id );
 		self::forget_sync( $listing_id );
+		Pivot_Calendar::forget_listing( $listing_id );
 
 		self::forget( $listing_id );
 	}
@@ -695,6 +698,15 @@ class Pivot_Index_Builder {
 
 		if ( $dates ) {
 			$record['dt'] = $dates;
+		}
+
+		// Les mêmes périodes avec leurs heures et les textes de l'objet date :
+		// l'agenda de la page s'en prépare à la publication, sans l'offre.
+		// render_item() ne recopie pas cette clé : l'index public n'enfle pas.
+		$events = Pivot_Calendar::compact_periods( $offer );
+
+		if ( $events ) {
+			$record['ev'] = $events;
 		}
 
 		// Valeur de tri, lue ici : quand publish() range les fiches, l'offre
@@ -1338,13 +1350,32 @@ class Pivot_Index_Builder {
 
 		$prerender = (bool) array_filter( $cards );
 
+		// Offres qui ont des dates : l'agenda de la page, que le visiteur peut
+		// exporter (Pivot_Calendar), est préparé ici, langue par langue.
+		$calendar_count = 0;
+
+		foreach ( $records as $record ) {
+			if ( ! empty( $record['ev'] ) ) {
+				$calendar_count++;
+			}
+		}
+
+		// La phrase des horaires de l'agenda (« Du … au … ») se traduit comme
+		// les libellés d'une vignette.
+		$switch = $prerender || $calendar_count;
+
+		if ( ! $calendar_count ) {
+			Pivot_Calendar::forget_listing( $listing_id );
+		}
+
 		foreach ( Pivot_I18n::languages() as $lang ) {
-			$items = array();
+			$items  = array();
+			$agenda = array();
 
 			// Un gabarit de vignette traduit ses propres libellés : sans
 			// bascule, l'index néerlandais sortirait avec les textes de la
 			// langue du site.
-			if ( $prerender ) {
+			if ( $switch ) {
 				self::switch_lang( $lang );
 			}
 
@@ -1356,13 +1387,27 @@ class Pivot_Index_Builder {
 					pivot_get( $cards, pivot_get( $record, 'c', '' ), '' )
 				);
 
-				if ( $item ) {
-					$items[] = $item;
+				if ( ! $item ) {
+					continue;
+				}
+
+				$items[] = $item;
+
+				if ( ! empty( $record['ev'] ) ) {
+					$entries = Pivot_Calendar::listing_events( $record, $item, $lang );
+
+					if ( $entries ) {
+						$agenda[ (string) $item['c'] ] = $entries;
+					}
 				}
 			}
 
-			if ( $prerender ) {
+			if ( $switch ) {
 				self::restore_lang();
+			}
+
+			if ( $calendar_count ) {
+				Pivot_Calendar::store_listing( $listing_id, $lang, $agenda );
 			}
 
 			$index = array(
@@ -1464,9 +1509,11 @@ class Pivot_Index_Builder {
 			array_merge(
 				$meta,
 				array(
-					'index_count'  => count( $records ),
-					'facet_values' => $facets,
-					'offer_types'  => $types,
+					'index_count'     => count( $records ),
+					'facet_values'    => $facets,
+					'offer_types'     => $types,
+					// Lu par le bouton d'export, sans ouvrir l'agenda rangé.
+					'calendar_events' => $calendar_count,
 				)
 			)
 		);

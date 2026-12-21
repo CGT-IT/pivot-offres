@@ -2621,3 +2621,39 @@ msgstr ""
 
 msgid "Sur les cartes des fiches d'itinéraire dessinées par le thème avec Leaflet"
 msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Ajouter à mon agenda"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Fichier .ics (Apple, Outlook…)"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Google Agenda"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Outlook.com"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Adresse d'agenda invalide."
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Cet événement n'a pas de date à ajouter à un agenda."
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Exporter dans mon agenda (.ics)"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Aucun événement à venir à exporter."
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "L'agenda de cette page est en préparation. Réessayez dans un instant."
+msgstr ""

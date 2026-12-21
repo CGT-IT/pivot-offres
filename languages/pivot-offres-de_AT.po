@@ -1868,3 +1868,30 @@ msgstr "Auf den Karten der Listenseiten, je nach Einstellung der Seite (standard
 
 msgid "Sur les cartes des fiches d'itinéraire dessinées par le thème avec Leaflet"
 msgstr "Auf den Karten der Routenseiten, die das Theme mit Leaflet zeichnet"
+
+msgid "Ajouter à mon agenda"
+msgstr "Zu meinem Kalender hinzufügen"
+
+msgid "Fichier .ics (Apple, Outlook…)"
+msgstr ".ics-Datei (Apple, Outlook…)"
+
+msgid "Google Agenda"
+msgstr "Google Kalender"
+
+msgid "Outlook.com"
+msgstr "Outlook.com"
+
+msgid "Adresse d'agenda invalide."
+msgstr "Ungültige Kalenderadresse."
+
+msgid "Cet événement n'a pas de date à ajouter à un agenda."
+msgstr "Diese Veranstaltung hat kein Datum, das sich einem Kalender hinzufügen lässt."
+
+msgid "Exporter dans mon agenda (.ics)"
+msgstr "In meinen Kalender exportieren (.ics)"
+
+msgid "Aucun événement à venir à exporter."
+msgstr "Keine bevorstehenden Veranstaltungen zum Exportieren."
+
+msgid "L'agenda de cette page est en préparation. Réessayez dans un instant."
+msgstr "Der Kalender dieser Seite wird vorbereitet. Bitte versuchen Sie es gleich noch einmal."

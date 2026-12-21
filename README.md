@@ -771,6 +771,62 @@ La version 2.9.0 ajoute ces données, et l'adresse du GPX, aux fiches gardées p
 
 Par le code : `pivot_closure_offer_types`, `pivot_closure_impact_label`, `pivot_closure_closed_text`, `pivot_closure_open_text`.
 
+### Ajouter un événement à son agenda
+
+Un bouton **Ajouter à mon agenda** ouvre un petit menu à trois entrées :
+
+- **Fichier .ics** : Apple Calendrier, Outlook pour ordinateur, Thunderbird, et la plupart des agendas sur téléphone ;
+- **Google Agenda** et **Outlook.com** : le formulaire de création d'événement du service, prérempli.
+
+Le gabarit de fiche commun (`detail.php`) le pose dans l'encart latéral de toute offre qui a des dates. Dans un gabarit de thème, une ligne suffit :
+
+```php
+<?php if ( Pivot_Calendar::has_dates( $pivot_offer ) ) : ?>
+	<?php echo pivot_calendar_button( pivot_get( $pivot_offer, 'code' ), array( 'name' => $pivot_name ) ); ?>
+<?php endif; ?>
+```
+
+`pivot_calendar_button()` ne prend que le code de l'offre : les dates sont lues au moment du clic. Le bouton se pose donc aussi dans une vignette, dont le HTML est figé dans l'index (voir `templates/examples/card-evenement.php`). **Reconstruisez les index** après l'avoir ajouté à une vignette.
+
+| Argument | Rôle |
+|---|---|
+| `class` | classes du bouton, pour reprendre ceux du thème (`btn btn-primary`) ; par défaut `pivot-button pivot-button-ghost` |
+| `name` | nom de l'offre, lu par les lecteurs d'écran à la suite du libellé : utile quand une page porte plusieurs boutons |
+| `icon` | HTML de l'icône (`<i class="far fa-calendar-plus"></i>`) ; `false` pour aucune ; par défaut un calendrier en SVG |
+| `label` | libellé du bouton |
+| `lang` | langue des entrées ; par défaut celle de la page |
+
+Le menu est un `<details>` : il s'ouvre au clic comme au clavier, sans script. `assets/js/pivot-calendar.js`, chargé avec le bouton, le referme quand on clique ailleurs, qu'on appuie sur Échap ou qu'un agenda a été choisi.
+
+**Ce que reçoit l'agenda.** Le point d'entrée est `/?pivot_calendar=CODE&pivot_to=ics|google|outlook&pivot_lang=fr`. Il n'est pas indexé (`X-Robots-Tag`, liens `nofollow`) et pas mis en cache de page.
+
+- Le fichier .ics reçoit **toutes les périodes à venir** de l'événement, une entrée par période, 50 au plus ; Google et Outlook.com, qui n'acceptent qu'un événement, **la période en cours ou la prochaine**. Pour un événement terminé : la dernière période.
+- Une période **d'un jour, avec une heure de début**, devient un rendez-vous, de la première heure d'ouverture à la dernière heure de fermeture, ou d'une heure si la fermeture n'est pas connue. Une fermeture avant l'ouverture (22:00 – 02:00) passe au lendemain.
+- Une période **sans heure, ou sur plusieurs jours**, devient une entrée « journée entière », marquée disponible : une exposition de trois mois ouverte de 10 à 18 heures ne doit pas occuper l'agenda jour et nuit. Ses horaires vont dans la description.
+- La description reprend les dates et horaires tels que la fiche les écrit, le début du descriptif, puis l'adresse de la fiche. Le lieu est l'adresse de l'offre.
+- Les heures sont lues dans le fuseau de `pivot_timezone` et écrites en temps universel.
+
+Par le code : `pivot_calendar_event` retouche une entrée (titre, description, lieu) ; `pivot_calendar_links` retire ou ajoute une entrée du menu.
+
+#### Exporter l'agenda d'une page
+
+Une page de listing qui contient des événements propose **Exporter dans mon agenda (.ics)** : un fichier avec tous ses événements à venir, une entrée par période. Le gabarit commun (`listing.php`) le pose sous les critères. Dans un gabarit de thème :
+
+```php
+<?php echo pivot_calendar_listing_button( $pivot_listing, array( 'class' => 'btn btn-primary' ) ); ?>
+```
+
+Mêmes arguments que le bouton d'un événement (`class`, `label`, `icon`, `lang`). Rien n'est rendu si la page n'a pas d'événement. C'est un formulaire : posez-le **hors du formulaire des critères**, un formulaire ne s'imbrique pas dans un autre.
+
+- **L'export suit les filtres.** Le bouton affiche le nombre d'événements gardés. `pivot-listing.js` tient à jour la liste des offres que les filtres et la recherche gardent, et le serveur n'exporte que celles-là. Sans filtre, ou sans JavaScript, c'est toute la page. Le bouton se désactive quand aucun événement ne reste.
+- **Aucun appel à PIVOT au moment de l'export.**
+  - À la construction de l'index, chaque offre garde ses périodes avec leurs heures dans sa fiche neutre (clé `ev`, qui ne passe pas dans l'index public).
+  - À chaque publication de l'index, l'agenda de la page est préparé dans chaque langue et rangé dans le cache privé.
+  - L'export l'assemble au moment de la demande et écarte les périodes terminées ce jour-là. Au plus 50 entrées par événement et 2 000 par fichier.
+- **Après la mise à jour du plugin, reconstruisez les index** des pages d'événements. Sans cela, le bouton n'apparaît pas, et le point d'entrée répond que l'agenda est en préparation. La mise à jour de nuit suivante le fait de toute façon : le format des fiches neutres a changé (`RECORD_FORMAT` 5).
+
+Le point d'entrée est `POST /?pivot_calendar_listing=ID&pivot_lang=fr`, avec un champ `codes` facultatif (codes séparés par des virgules). Le fichier porte le titre de la page (`X-WR-CALNAME`). Le filtre `pivot_calendar_event` s'applique aussi à ces entrées, au moment de la publication : il reçoit alors la fiche neutre de l'offre au lieu de l'offre.
+
 ### Gabarits d'exemple
 
 `templates/examples/` contient deux fichiers commentés qui ne sont jamais chargés : `card-evenement.php` et `detail-hebergement.php`. Copiez-les dans `pivot-offres/` de votre thème et renommez-les pour qu'ils s'appliquent.
@@ -926,7 +982,9 @@ Le nombre de colonnes d'une page de listing se règle dans son écran d'édition
 | `pivot_listing_index` | modifier l'index complet avant écriture |
 | `pivot_offer_schema` | ajuster le JSON-LD d'une offre |
 | `pivot_schema_type_map` | correspondance type PIVOT → type schema.org |
-| `pivot_timezone` | fuseau des heures d'événement publiées en JSON-LD (`Europe/Brussels` par défaut) |
+| `pivot_timezone` | fuseau des heures d'événement publiées en JSON-LD et envoyées aux agendas (`Europe/Brussels` par défaut) |
+| `pivot_calendar_event` | retoucher une entrée d'agenda : titre, description, lieu (`$event`, `$source` — l'offre, ou sa fiche neutre pour l'agenda d'une page —, `$period`, `$lang`) |
+| `pivot_calendar_links` | entrées du menu « Ajouter à mon agenda » (`ics`, `google`, `outlook`) |
 | `pivot_listing_image` | image de partage (`og:image`) d'une page de listing |
 | `pivot_sitemap_urls` | adresses publiées dans le plan du site XML |
 | `pivot_llms_txt` | contenu de `/llms.txt` |
@@ -993,6 +1051,7 @@ pivot-offres/
 │   ├── class-pivot-types.php     familles de types lues dans le thesaurus
 │   ├── class-pivot-rewrites.php  URL de listing et fiches /details/
 │   ├── class-pivot-rest.php      livraison de l'index, progression, GPX d'une offre
+│   ├── class-pivot-calendar.php  « Ajouter à mon agenda » (.ics, Google Agenda, Outlook.com) et export de l'agenda d'une page
 │   ├── class-pivot-seo.php       titres, canoniques, JSON-LD, llms.txt
 │   ├── class-pivot-sitemap.php   pages de listing et fiches dans le plan du site XML
 │   ├── class-pivot-templates.php rendu et aides d'affichage

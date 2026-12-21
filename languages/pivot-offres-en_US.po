@@ -1868,3 +1868,30 @@ msgstr "On listing maps, according to each page's setting (by default: itinerary
 
 msgid "Sur les cartes des fiches d'itinéraire dessinées par le thème avec Leaflet"
 msgstr "On itinerary page maps drawn by the theme with Leaflet"
+
+msgid "Ajouter à mon agenda"
+msgstr "Add to my calendar"
+
+msgid "Fichier .ics (Apple, Outlook…)"
+msgstr ".ics file (Apple, Outlook…)"
+
+msgid "Google Agenda"
+msgstr "Google Calendar"
+
+msgid "Outlook.com"
+msgstr "Outlook.com"
+
+msgid "Adresse d'agenda invalide."
+msgstr "Invalid calendar address."
+
+msgid "Cet événement n'a pas de date à ajouter à un agenda."
+msgstr "This event has no date to add to a calendar."
+
+msgid "Exporter dans mon agenda (.ics)"
+msgstr "Export to my calendar (.ics)"
+
+msgid "Aucun événement à venir à exporter."
+msgstr "No upcoming events to export."
+
+msgid "L'agenda de cette page est en préparation. Réessayez dans un instant."
+msgstr "This page's calendar is being prepared. Please try again in a moment."

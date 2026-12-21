@@ -644,8 +644,9 @@ class Pivot_Seo {
 	 *
 	 * Google n'affiche un événement en résultat enrichi que si son lieu a un
 	 * nom et une adresse. Le nom vient, dans l'ordre : du champ « lieu de
-	 * l'événement » (urn:fld:lieuevt), d'une salle liée à l'offre, puis de la
-	 * commune. L'adresse est celle de l'événement, à défaut celle de la salle.
+	 * l'événement » (urn:fld:lieuevt), d'une salle (type 24) liée à l'offre,
+	 * puis de la commune. PIVOT n'a pas de lien « lieu » pour un événement :
+	 * une salle n'y est liée que comme offre connexe. L'adresse est celle de l'événement, à défaut celle de la salle.
 	 *
 	 * @param array  $offer    Offre.
 	 * @param array  $location Adresse et coordonnées de l'événement (location()).
@@ -656,7 +657,7 @@ class Pivot_Seo {
 	private function event_location( $offer, $location, $fallback, $lang ) {
 		$name  = Pivot_Templates::instance()->first_spec_value( $offer, array( 'urn:fld:lieuevt' ), $lang );
 		$name  = '' !== $name ? pivot_plain_text( $name ) : '';
-		$venue = self::linked_offer( $offer, array( 'EventVenue' ), array( 'lieu', 'salle' ) );
+		$venue = self::linked_offer( $offer, array(), array( 24 ) );
 
 		if ( $venue ) {
 			if ( '' === $name ) {
@@ -686,15 +687,17 @@ class Pivot_Seo {
 	/**
 	 * Organisateur d'un événement.
 	 *
-	 * Une offre liée qui est une organisation (structure événementielle,
-	 * organisme touristique), ou dont le lien désigne l'organisateur.
+	 * Le contact lié comme « Organisation » (urn:lnk:contact:orga), à défaut
+	 * une offre liée qui est une structure organisatrice : structure
+	 * événementielle (263), MICE - Organisateur (19), structure associative
+	 * (27).
 	 *
 	 * @param array  $offer Offre.
 	 * @param string $lang  Langue.
 	 * @return array Organization, vide si aucun organisateur n'est lié.
 	 */
 	private function event_organizer( $offer, $lang ) {
-		$linked = self::linked_offer( $offer, array( 'Organization', 'TouristInformationCenter' ), array( 'org' ) );
+		$linked = self::linked_offer( $offer, array( 'urn:lnk:contact:orga' ), array( 263, 19, 27 ) );
 
 		if ( ! $linked ) {
 			return array();
@@ -735,29 +738,22 @@ class Pivot_Seo {
 	/**
 	 * Première offre liée d'un rôle donné.
 	 *
-	 * Le rôle se lit dans le type schema.org de l'offre liée, ou dans l'urn
-	 * du lien (urn:lnk:offre:…) quand elle contient l'un des mots donnés.
+	 * Une offre liée par l'une des urns de lien données l'emporte ; à défaut,
+	 * la première dont le type PIVOT est l'un de ceux donnés, quel que soit
+	 * le lien (urn:lnk:offre:voiraussi le plus souvent). Les médias sont
+	 * écartés.
 	 *
 	 * @param array $offer Offre.
-	 * @param array $types Types schema.org admis.
-	 * @param array $words Mots cherchés dans l'urn du lien.
+	 * @param array $urns  Urns de lien qui désignent le rôle.
+	 * @param array $types Identifiants de type PIVOT admis.
 	 * @return array Offre liée, vide si aucune.
 	 */
-	private static function linked_offer( $offer, $types, $words ) {
-		foreach ( (array) pivot_get( $offer, 'relations', array() ) as $urn => $linked ) {
-			$by_urn = false;
+	private static function linked_offer( $offer, $urns, $types ) {
+		$by_type = array();
 
-			// Les liens vers des médias ne désignent jamais un lieu ni une personne.
+		foreach ( (array) pivot_get( $offer, 'relations', array() ) as $urn => $linked ) {
 			if ( 0 === strpos( (string) $urn, 'urn:lnk:media' ) ) {
 				continue;
-			}
-
-			$tail = substr( (string) $urn, strlen( 'urn:lnk:offre:' ) );
-
-			foreach ( $words as $word ) {
-				if ( 0 === strpos( (string) $urn, 'urn:lnk:offre:' ) && false !== strpos( (string) $tail, $word ) ) {
-					$by_urn = true;
-				}
 			}
 
 			foreach ( (array) $linked as $item ) {
@@ -765,21 +761,28 @@ class Pivot_Seo {
 					continue;
 				}
 
-				if ( $by_urn || in_array( self::schema_type( (int) pivot_get( $item, 'type', 0 ) ), $types, true ) ) {
+				if ( in_array( (string) $urn, $urns, true ) ) {
 					return $item;
+				}
+
+				if ( ! $by_type && in_array( (int) pivot_get( $item, 'type', 0 ), $types, true ) ) {
+					$by_type = $item;
 				}
 			}
 		}
 
-		return array();
+		return $by_type;
 	}
 
 	/**
 	 * Prix d'entrée d'un événement.
 	 *
 	 * La gratuité vient de urn:fld:tarifind:gratuite. Les montants, des
-	 * champs de tarif (urn:fld:tarif…) qui portent un nombre : un seul prix
-	 * donne une Offer, plusieurs une AggregateOffer de la fourchette. L'adresse
+	 * champs de tarif de type Currency : prix minimum et maximum par public
+	 * (urn:fld:tarifind:pmin:adult, …:pmax:enfant, …:pmin:prev…). Leurs
+	 * horodatages (…:datemod) et le complément tarif en texte sont écartés.
+	 * Un seul montant donne une Offer, plusieurs une AggregateOffer de la
+	 * fourchette. L'adresse
 	 * est celle du site de réservation de l'offre, à défaut la fiche.
 	 *
 	 * @param array  $offer Offre.
@@ -810,8 +813,8 @@ class Pivot_Seo {
 				continue;
 			}
 
-			// Un montant, pas un texte ni une case : « 12 », « 12,50 », « 12.50 €  ».
-			if ( 0 !== strpos( $urn, 'urn:fld:tarif' ) || 'Boolean' === pivot_get( $spec, 'type', '' ) ) {
+			// Un montant : « 12 », « 12,50 », « 12.50 € ».
+			if ( 0 !== strpos( $urn, 'urn:fld:tarif' ) || 'Currency' !== pivot_get( $spec, 'type', '' ) ) {
 				continue;
 			}
 

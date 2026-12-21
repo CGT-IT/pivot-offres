@@ -557,13 +557,23 @@ class Pivot_Seo {
 			$schema                        = array_merge( $schema, $dates );
 			$schema['eventStatus']         = 'https://schema.org/EventScheduled';
 			$schema['eventAttendanceMode'] = 'https://schema.org/OfflineEventAttendanceMode';
-			$schema['location']            = array_merge(
-				array(
-					'@type' => 'Place',
-					'name'  => $locality ? $locality : $name,
-				),
-				$location
-			);
+			$schema['location']            = $this->event_location( $offer, $location, $locality ? $locality : $name, $lang );
+
+			$organizer = $this->event_organizer( $offer, $lang );
+
+			if ( $organizer ) {
+				$schema['organizer'] = $organizer;
+			}
+
+			$offers = self::event_offers( $offer, $url, $lang );
+
+			if ( $offers ) {
+				$schema['offers'] = $offers;
+
+				if ( isset( $offers['price'] ) && 0.0 === (float) $offers['price'] ) {
+					$schema['isAccessibleForFree'] = true;
+				}
+			}
 		} elseif ( in_array( $type, self::TRIP_TYPES, true ) ) {
 			// Le point de départ du circuit.
 			if ( $location ) {
@@ -627,6 +637,239 @@ class Pivot_Seo {
 		 * @param string $lang   Langue.
 		 */
 		return apply_filters( 'pivot_offer_schema', $schema, $offer, $lang );
+	}
+
+	/**
+	 * Lieu d'un événement.
+	 *
+	 * Google n'affiche un événement en résultat enrichi que si son lieu a un
+	 * nom et une adresse. Le nom vient, dans l'ordre : du champ « lieu de
+	 * l'événement » (urn:fld:lieuevt), d'une salle liée à l'offre, puis de la
+	 * commune. L'adresse est celle de l'événement, à défaut celle de la salle.
+	 *
+	 * @param array  $offer    Offre.
+	 * @param array  $location Adresse et coordonnées de l'événement (location()).
+	 * @param string $fallback Nom à défaut de tout autre : la commune.
+	 * @param string $lang     Langue.
+	 * @return array Place.
+	 */
+	private function event_location( $offer, $location, $fallback, $lang ) {
+		$name  = Pivot_Templates::instance()->first_spec_value( $offer, array( 'urn:fld:lieuevt' ), $lang );
+		$name  = '' !== $name ? pivot_plain_text( $name ) : '';
+		$venue = self::linked_offer( $offer, array( 'EventVenue' ), array( 'lieu', 'salle' ) );
+
+		if ( $venue ) {
+			if ( '' === $name ) {
+				$name = Pivot_Templates::offer_name( $venue, $lang );
+			}
+
+			$venue_location = $this->location( $venue, $lang );
+
+			if ( empty( $location['address'] ) && ! empty( $venue_location['address'] ) ) {
+				$location['address'] = $venue_location['address'];
+			}
+
+			if ( empty( $location['geo'] ) && ! empty( $venue_location['geo'] ) ) {
+				$location['geo'] = $venue_location['geo'];
+			}
+		}
+
+		return array_merge(
+			array(
+				'@type' => 'Place',
+				'name'  => '' !== $name ? $name : $fallback,
+			),
+			$location
+		);
+	}
+
+	/**
+	 * Organisateur d'un événement.
+	 *
+	 * Une offre liée qui est une organisation (structure événementielle,
+	 * organisme touristique), ou dont le lien désigne l'organisateur.
+	 *
+	 * @param array  $offer Offre.
+	 * @param string $lang  Langue.
+	 * @return array Organization, vide si aucun organisateur n'est lié.
+	 */
+	private function event_organizer( $offer, $lang ) {
+		$linked = self::linked_offer( $offer, array( 'Organization', 'TouristInformationCenter' ), array( 'org' ) );
+
+		if ( ! $linked ) {
+			return array();
+		}
+
+		$name = Pivot_Templates::offer_name( $linked, $lang );
+
+		if ( '' === (string) $name ) {
+			return array();
+		}
+
+		$templates = Pivot_Templates::instance();
+		$organizer = array(
+			'@type' => 'Organization',
+			'name'  => $name,
+		);
+		$same_as   = self::same_as( $linked, $lang );
+
+		if ( $same_as ) {
+			$organizer['url'] = $same_as[0];
+		}
+
+		$phone = $templates->first_spec_value( $linked, array( 'urn:fld:phone1', 'urn:fld:phone2', 'urn:fld:gsm' ) );
+
+		if ( $phone ) {
+			$organizer['telephone'] = $phone;
+		}
+
+		$email = $templates->first_spec_value( $linked, array( 'urn:fld:mail1', 'urn:fld:mail2', 'urn:fld:email' ) );
+
+		if ( $email && is_email( $email ) ) {
+			$organizer['email'] = $email;
+		}
+
+		return $organizer;
+	}
+
+	/**
+	 * Première offre liée d'un rôle donné.
+	 *
+	 * Le rôle se lit dans le type schema.org de l'offre liée, ou dans l'urn
+	 * du lien (urn:lnk:offre:…) quand elle contient l'un des mots donnés.
+	 *
+	 * @param array $offer Offre.
+	 * @param array $types Types schema.org admis.
+	 * @param array $words Mots cherchés dans l'urn du lien.
+	 * @return array Offre liée, vide si aucune.
+	 */
+	private static function linked_offer( $offer, $types, $words ) {
+		foreach ( (array) pivot_get( $offer, 'relations', array() ) as $urn => $linked ) {
+			$by_urn = false;
+
+			// Les liens vers des médias ne désignent jamais un lieu ni une personne.
+			if ( 0 === strpos( (string) $urn, 'urn:lnk:media' ) ) {
+				continue;
+			}
+
+			$tail = substr( (string) $urn, strlen( 'urn:lnk:offre:' ) );
+
+			foreach ( $words as $word ) {
+				if ( 0 === strpos( (string) $urn, 'urn:lnk:offre:' ) && false !== strpos( (string) $tail, $word ) ) {
+					$by_urn = true;
+				}
+			}
+
+			foreach ( (array) $linked as $item ) {
+				if ( ! is_array( $item ) || ! pivot_get( $item, 'code' ) ) {
+					continue;
+				}
+
+				if ( $by_urn || in_array( self::schema_type( (int) pivot_get( $item, 'type', 0 ) ), $types, true ) ) {
+					return $item;
+				}
+			}
+		}
+
+		return array();
+	}
+
+	/**
+	 * Prix d'entrée d'un événement.
+	 *
+	 * La gratuité vient de urn:fld:tarifind:gratuite. Les montants, des
+	 * champs de tarif (urn:fld:tarif…) qui portent un nombre : un seul prix
+	 * donne une Offer, plusieurs une AggregateOffer de la fourchette. L'adresse
+	 * est celle du site de réservation de l'offre, à défaut la fiche.
+	 *
+	 * @param array  $offer Offre.
+	 * @param string $url   Adresse de la fiche.
+	 * @param string $lang  Langue.
+	 * @return array Offer ou AggregateOffer, vide si aucun prix n'est connu.
+	 */
+	private static function event_offers( $offer, $url, $lang ) {
+		$free   = false;
+		$prices = array();
+		$link   = '';
+
+		foreach ( (array) pivot_get( $offer, 'specs', array() ) as $spec ) {
+			$urn   = (string) pivot_get( $spec, 'urn', '' );
+			$value = trim( (string) pivot_get( $spec, 'value', '' ) );
+
+			if ( '' === $value ) {
+				continue;
+			}
+
+			if ( 'urn:fld:tarifind:gratuite' === $urn ) {
+				$free = in_array( strtolower( $value ), array( 'true', '1', 'oui' ), true );
+				continue;
+			}
+
+			if ( '' === $link && 'urn:cat:moycom:sitereservation' === pivot_get( $spec, 'subcat' ) && 0 === strpos( (string) pivot_get( $spec, 'type', '' ), 'URL' ) ) {
+				$link = esc_url_raw( $value, array( 'http', 'https' ) );
+				continue;
+			}
+
+			// Un montant, pas un texte ni une case : « 12 », « 12,50 », « 12.50 €  ».
+			if ( 0 !== strpos( $urn, 'urn:fld:tarif' ) || 'Boolean' === pivot_get( $spec, 'type', '' ) ) {
+				continue;
+			}
+
+			if ( ! preg_match( '/^(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur|euros?)?$/i', $value, $match ) ) {
+				continue;
+			}
+
+			$prices[] = (float) str_replace( ',', '.', $match[1] );
+		}
+
+		$prices = array_values( array_unique( $prices, SORT_REGULAR ) );
+		sort( $prices );
+
+		/**
+		 * Permet d'ajuster les montants lus pour le balisage d'un événement.
+		 *
+		 * @param float[] $prices Montants, en euros, du plus bas au plus haut.
+		 * @param bool    $free   Événement marqué gratuit.
+		 * @param array   $offer  Offre normalisée.
+		 */
+		$prices = (array) apply_filters( 'pivot_event_prices', $prices, $free, $offer );
+
+		if ( $free && ! array_filter( $prices ) ) {
+			$prices = array( 0.0 );
+		}
+
+		if ( ! $prices ) {
+			return array();
+		}
+
+		$base = array(
+			'priceCurrency' => 'EUR',
+			'url'           => $link ? $link : $url,
+			'availability'  => 'https://schema.org/InStock',
+		);
+
+		if ( 1 === count( $prices ) ) {
+			return array_merge( array( '@type' => 'Offer', 'price' => self::price( $prices[0] ) ), $base );
+		}
+
+		return array_merge(
+			array(
+				'@type'     => 'AggregateOffer',
+				'lowPrice'  => self::price( $prices[0] ),
+				'highPrice' => self::price( end( $prices ) ),
+			),
+			$base
+		);
+	}
+
+	/**
+	 * Montant au format schema.org : point décimal, sans zéros inutiles.
+	 *
+	 * @param float $amount Montant.
+	 * @return string
+	 */
+	private static function price( $amount ) {
+		return rtrim( rtrim( number_format( (float) $amount, 2, '.', '' ), '0' ), '.' );
 	}
 
 	/**

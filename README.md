@@ -451,7 +451,10 @@ WordPress ajoute d'habitude une barre oblique finale aux adresses par une redire
   - sur les listes, un `CollectionPage` et l'`ItemList` des offres affichées ;
   - sur les fiches, un `WebPage` (langue, date de modification de l'offre), l'offre elle-même et un `BreadcrumbList`.
 - Le type schema.org de l'offre suit le type PIVOT (`Hotel`, `BedAndBreakfast`, `Campground`, `Event`, `Restaurant`, `TouristTrip`…), à défaut sa famille. Les propriétés suivent le type :
-  - un événement porte ses dates (la prochaine période, heures comprises) et son lieu. Sans date lisible, il est décrit comme `TouristAttraction`, Google rejetant un `Event` sans date de début ;
+  - un événement porte ses dates (la prochaine période, heures comprises) et son lieu. Sans date lisible, il est décrit comme `TouristAttraction`, Google rejetant un `Event` sans date de début. Les autres propriétés qui conditionnent l'encadré Événements de Google :
+    - le **lieu** (`location`) prend le nom du champ « lieu de l'événement » (`urn:fld:lieuevt`), à défaut celui d'une salle liée, à défaut la commune ; l'adresse et les coordonnées sont celles de l'événement, à défaut celles de la salle ;
+    - l'**organisateur** (`organizer`) est la première offre liée qui est une organisation (structure événementielle, organisme touristique) ou dont le lien désigne l'organisateur, avec son site, son téléphone et son courriel ;
+    - le **prix** (`offers`) : un `Offer` à 0 € et `isAccessibleForFree` si la case « gratuit » (`urn:fld:tarifind:gratuite`) est cochée, sinon les montants des champs de tarif (`urn:fld:tarif…`) : un `Offer` pour un seul montant, un `AggregateOffer` de la fourchette pour plusieurs. Son adresse est le site de réservation de l'offre, à défaut la fiche. Le filtre `pivot_event_prices` corrige les montants retenus ;
   - un itinéraire porte son point de départ (`itinerary`) ;
   - un lieu ou un établissement porte adresse, coordonnées GPS, téléphone, équipements (`amenityFeature`) ; un établissement, en plus, son courriel, et un hébergement son classement (`starRating`) et son nombre de chambres ;
   - `sameAs` rassemble le site officiel et les réseaux sociaux, sans les sites de réservation.
@@ -939,6 +942,7 @@ Le nombre de colonnes d'une page de listing se règle dans son écran d'édition
 | `pivot_template_hierarchy` | ajouter ou réordonner les gabarits candidats |
 | `pivot_listing_index` | modifier l'index complet avant écriture |
 | `pivot_offer_schema` | ajuster le JSON-LD d'une offre |
+| `pivot_event_prices` | montants (en euros) retenus pour le prix d'un événement dans le JSON-LD |
 | `pivot_schema_type_map` | correspondance type PIVOT → type schema.org |
 | `pivot_timezone` | fuseau des heures d'événement publiées en JSON-LD (`Europe/Brussels` par défaut) |
 | `pivot_listing_image` | image de partage (`og:image`) d'une page de listing |

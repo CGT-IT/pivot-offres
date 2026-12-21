@@ -1552,7 +1552,9 @@ class Pivot_Seo {
 		}
 
 		// « Optional » est le titre que le format réserve aux liens qu'un agent
-		// peut ignorer quand la place lui manque.
+		// peut ignorer quand la place lui manque. Les routes REST du plugin
+		// (/wp-json/pivot/v1/…) n'y figurent pas : ce sont des adresses
+		// techniques, servies au JavaScript des pages, pas des contenus.
 		$optional = array();
 		$sitemap  = function_exists( 'get_sitemap_url' ) ? get_sitemap_url( 'index' ) : false;
 
@@ -1564,23 +1566,6 @@ class Pivot_Seo {
 
 		if ( $sitemap ) {
 			$optional[] = '- [' . __( 'Plan du site XML', 'pivot-offres' ) . '](' . esc_url_raw( $sitemap ) . ')';
-		}
-
-		$default = Pivot_I18n::default_lang();
-
-		foreach ( Pivot_Listings::active() as $listing ) {
-			$optional[] = sprintf(
-				'- [%1$s](%2$s): %3$s',
-				self::llms_escape(
-					sprintf(
-						/* translators: %s : titre de la page de listing. */
-						__( '%s — données JSON', 'pivot-offres' ),
-						Pivot_Listings::title( $listing, $default )
-					)
-				),
-				esc_url_raw( rest_url( Pivot_Rest::NAMESPACE_V1 . '/index/' . rawurlencode( (string) pivot_get( $listing, 'id', '' ) ) ) ),
-				__( 'toutes les offres de la page, avec nom, localité, coordonnées et adresse de la fiche ; paramètre lang pour une autre langue.', 'pivot-offres' )
-			);
 		}
 
 		if ( $optional ) {

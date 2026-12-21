@@ -46,6 +46,9 @@ class Pivot_Seo {
 	/** Contenus éditoriaux : ni adresse ni contact. */
 	const CREATIVE_TYPES = array( 'Article', 'CreativeWork', 'MediaObject', 'Thing' );
 
+	/** Longueur au-delà de laquelle le nom du site est retiré du titre d'une fiche. */
+	const TITLE_MAX = 65;
+
 	/** @var Pivot_Seo|null */
 	private static $instance = null;
 
@@ -112,21 +115,191 @@ class Pivot_Seo {
 		}
 
 		if ( 'detail' === $context['kind'] ) {
-			$templates = Pivot_Templates::instance();
-			$offer     = $templates->current_offer();
-			$name      = $offer ? Pivot_Templates::offer_name( $offer, $lang ) : '';
+			$offer = Pivot_Templates::instance()->current_offer();
+			$title = $offer ? self::detail_title( $offer, $lang ) : '';
 
-			if ( $name ) {
-				$parts['title'] = $name;
-				$locality       = $templates->offer_locality( $offer, $lang );
+			if ( '' !== $title ) {
+				$parts['title'] = $title;
 
-				if ( $locality ) {
-					$parts['title'] .= ' – ' . $locality;
+				// La marque ne vient qu'en dernier, et seulement si la place le
+				// permet : Google coupe les titres vers 60 caractères.
+				$site = isset( $parts['site'] ) ? (string) $parts['site'] : '';
+
+				if ( '' !== $site && self::length( $title . ' – ' . $site ) > self::TITLE_MAX ) {
+					unset( $parts['site'] );
 				}
 			}
 		}
 
 		return $parts;
+	}
+
+	/**
+	 * Titre d'une fiche : type, nom, localité, et mois de l'édition pour un
+	 * événement.
+	 *
+	 * « Gîte Le Vieux Moulin, Mellier », « Restaurant Au couillon,
+	 * Neufchâteau », « Brame du cerf, Fauvillers, septembre 2026 ». Le type
+	 * dit ce qu'est l'endroit à qui lit la liste de résultats ; la date
+	 * distingue les éditions d'un événement qui revient chaque année, qui
+	 * portaient sinon toutes le même titre. Le type est omis quand le nom le
+	 * dit déjà (« Camping de la Sûre »), la localité quand elle y figure.
+	 *
+	 * @param array  $offer Offre.
+	 * @param string $lang  Langue.
+	 * @return string
+	 */
+	public static function detail_title( $offer, $lang ) {
+		$templates = Pivot_Templates::instance();
+		$name      = trim( (string) Pivot_Templates::offer_name( $offer, $lang ) );
+
+		if ( '' === $name ) {
+			return '';
+		}
+
+		$parts = array(
+			'type'     => '',
+			'name'     => $name,
+			'locality' => '',
+			'date'     => '',
+		);
+
+		$type = self::title_type( $offer, $lang );
+
+		if ( '' !== $type && ! self::names_kind( $name, $type, (int) pivot_get( $offer, 'type', 0 ) ) ) {
+			$parts['type'] = $type;
+		}
+
+		$locality = trim( (string) $templates->offer_locality( $offer, $lang ) );
+
+		if ( '' !== $locality && false === strpos( self::fold( $name ), self::fold( $locality ) ) ) {
+			$parts['locality'] = $locality;
+		}
+
+		if ( in_array( self::schema_type( (int) pivot_get( $offer, 'type', 0 ) ), self::EVENT_TYPES, true ) ) {
+			$period = self::event_period( $offer );
+
+			if ( $period ) {
+				$parts['date'] = self::month_label( $period['start'] );
+			}
+		}
+
+		/**
+		 * Permet de modifier les éléments du titre d'une fiche.
+		 *
+		 * @param array  $parts type, name, locality, date ; une chaîne vide omet l'élément.
+		 * @param array  $offer Offre normalisée.
+		 * @param string $lang  Langue.
+		 */
+		$parts = (array) apply_filters( 'pivot_detail_title_parts', $parts, $offer, $lang );
+
+		$head = trim( pivot_get( $parts, 'type', '' ) . ' ' . pivot_get( $parts, 'name', '' ) );
+
+		return implode( ', ', array_filter( array( $head, (string) pivot_get( $parts, 'locality', '' ), (string) pivot_get( $parts, 'date', '' ) ), 'strlen' ) );
+	}
+
+	/**
+	 * Type d'établissement à placer avant le nom.
+	 *
+	 * Seulement pour les types dont le libellé PIVOT se lit comme un nom
+	 * commun (« Gîte », « Hôtel », « Camping »…). « Découverte et
+	 * Divertissement » ou « Point d'intérêt » ne disent rien au lecteur ; un
+	 * événement se distingue par sa date. La restauration devient
+	 * « Restaurant », identique dans les quatre langues.
+	 *
+	 * @param array  $offer Offre.
+	 * @param string $lang  Langue.
+	 * @return string
+	 */
+	private static function title_type( $offer, $lang ) {
+		$type_id = (int) pivot_get( $offer, 'type', 0 );
+
+		// Hôtel, gîte, chambre d'hôtes, meublé, camping, village de vacances,
+		// aire pour motor-homes, endroit de camp, aire de bivouac, producteur,
+		// artisan, boutique de terroir.
+		$from_pivot = array( 1, 2, 3, 4, 5, 7, 26, 28, 32, 258, 259, 260 );
+
+		if ( 261 === $type_id ) {
+			$label = 'Restaurant';
+		} elseif ( in_array( $type_id, $from_pivot, true ) ) {
+			$label = (string) Pivot_Templates::instance()->offer_type_label( $offer, $lang );
+		} else {
+			$label = '';
+		}
+
+		/**
+		 * Permet de changer le type placé avant le nom dans le titre d'une fiche.
+		 *
+		 * @param string $label   Type, vide pour n'en mettre aucun.
+		 * @param int    $type_id Type PIVOT.
+		 * @param array  $offer   Offre normalisée.
+		 * @param string $lang    Langue.
+		 */
+		return trim( (string) apply_filters( 'pivot_title_type_label', $label, $type_id, $offer, $lang ) );
+	}
+
+	/**
+	 * Le nom dit-il déjà de quel type d'endroit il s'agit ?
+	 *
+	 * Vrai si le nom contient le premier mot du type (« Camping de la Sûre »,
+	 * « Chambres d'hôtes La Ferme »), ou, pour un restaurant, un mot de la
+	 * même famille (« Brasserie du Lac », « Pizzeria Nono »).
+	 *
+	 * @param string $name    Nom.
+	 * @param string $label   Type.
+	 * @param int    $type_id Type PIVOT.
+	 * @return bool
+	 */
+	private static function names_kind( $name, $label, $type_id ) {
+		$name  = self::fold( $name );
+		$words = preg_split( '/[^a-z0-9]+/', self::fold( $label ), -1, PREG_SPLIT_NO_EMPTY );
+		$words = $words ? array( $words[0] ) : array();
+
+		if ( 261 === $type_id ) {
+			$words = array_merge( $words, array( 'restaurant', 'resto', 'brasserie', 'pizzeria', 'bistro', 'taverne', 'friterie', 'auberge', 'cafe', 'snack', 'trattoria', 'grill', 'rotisserie', 'traiteur', 'restaurace', 'eethuis' ) );
+		}
+
+		foreach ( $words as $word ) {
+			if ( strlen( $word ) >= 3 && preg_match( '/\\b' . preg_quote( $word, '/' ) . '/', $name ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Texte en minuscules sans accents, pour comparer.
+	 *
+	 * @param string $text Texte.
+	 * @return string
+	 */
+	private static function fold( $text ) {
+		$text = function_exists( 'remove_accents' ) ? remove_accents( (string) $text ) : (string) $text;
+
+		return strtolower( str_replace( array( '’', '\'' ), ' ', $text ) );
+	}
+
+	/**
+	 * Longueur d'un texte en caractères.
+	 *
+	 * @param string $text Texte.
+	 * @return int
+	 */
+	private static function length( $text ) {
+		return function_exists( 'mb_strlen' ) ? mb_strlen( $text, 'UTF-8' ) : strlen( $text );
+	}
+
+	/**
+	 * Mois et année d'une date, dans la langue de la page : « septembre 2026 ».
+	 *
+	 * @param int $date AAAAMMJJ.
+	 * @return string
+	 */
+	private static function month_label( $date ) {
+		$time = DateTime::createFromFormat( '!Ymd', sprintf( '%08d', (int) $date ), wp_timezone() );
+
+		return $time ? (string) wp_date( 'F Y', $time->getTimestamp(), wp_timezone() ) : '';
 	}
 
 	/**
@@ -1056,6 +1229,30 @@ class Pivot_Seo {
 	 * @return array startDate et, si elle est connue, endDate ; vide sans date lisible.
 	 */
 	private static function event_dates( $offer ) {
+		$chosen = self::event_period( $offer );
+
+		if ( ! $chosen ) {
+			return array();
+		}
+
+		$dates = array( 'startDate' => self::iso_datetime( $chosen['start'], $chosen['open'] ) );
+
+		if ( $chosen['close'] ) {
+			$dates['endDate'] = self::iso_datetime( $chosen['end'], $chosen['close'] );
+		} elseif ( $chosen['end'] !== $chosen['start'] ) {
+			$dates['endDate'] = pivot_date_iso( $chosen['end'] );
+		}
+
+		return $dates;
+	}
+
+	/**
+	 * Période d'un événement à présenter : la prochaine, ou la dernière passée.
+	 *
+	 * @param array $offer Offre.
+	 * @return array start et end (AAAAMMJJ), open et close (heures) ; vide sans date lisible.
+	 */
+	private static function event_period( $offer ) {
 		$periods = array();
 
 		foreach ( Pivot_Fields::find_all( $offer, 'urn:obj:date' ) as $object ) {
@@ -1113,15 +1310,7 @@ class Pivot_Seo {
 			}
 		}
 
-		$dates = array( 'startDate' => self::iso_datetime( $chosen['start'], $chosen['open'] ) );
-
-		if ( $chosen['close'] ) {
-			$dates['endDate'] = self::iso_datetime( $chosen['end'], $chosen['close'] );
-		} elseif ( $chosen['end'] !== $chosen['start'] ) {
-			$dates['endDate'] = pivot_date_iso( $chosen['end'] );
-		}
-
-		return $dates;
+		return $chosen;
 	}
 
 	/**

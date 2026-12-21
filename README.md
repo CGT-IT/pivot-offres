@@ -446,6 +446,10 @@ WordPress ajoute d'habitude une barre oblique finale aux adresses par une redire
 ## Référencement
 
 - Titre, méta description et canonique sur les listes et les fiches ; `rel="prev"`/`rel="next"` sur les pages paginées. Une page de listing sans description SEO saisie prend le début de son introduction ; toute méta description est coupée à 160 caractères, sur un espace.
+- Titre d'une fiche : le type, le nom, la localité, et pour un événement le mois et l'année de la période présentée — « Gîte Le Vieux Moulin, Mellier », « Restaurant Au couillon, Neufchâteau », « Brame du cerf, Fauvillers, septembre 2027 ». La date distingue les éditions d'un événement qui revient chaque année.
+  - Le type n'est mis que pour les types dont le libellé PIVOT se lit comme un nom commun : hôtel, gîte, chambre d'hôtes, meublé, camping, village de vacances, aires et endroits de camp, producteur, artisan, boutique de terroir ; la restauration devient « Restaurant ». Il est omis quand le nom le dit déjà (« Camping de la Sûre », « Brasserie du Lac »), la localité quand le nom la contient.
+  - Le nom du site n'est ajouté que si le titre complet tient en 65 caractères.
+  - Filtres : `pivot_detail_title_parts` (éléments `type`, `name`, `locality`, `date`) et `pivot_title_type_label` (type placé avant le nom).
 - Open Graph et Twitter Card. L'image de partage d'une page de listing est son **image d'en-tête**, à défaut celle de la première offre affichée ; le filtre `pivot_listing_image` peut la remplacer.
 - JSON-LD, seule source de données structurées (les gabarits ne portent plus de micro-données `itemprop`, qui décrivaient une seconde entité pour la même offre) :
   - sur les listes, un `CollectionPage` et l'`ItemList` des offres affichées ;
@@ -942,6 +946,8 @@ Le nombre de colonnes d'une page de listing se règle dans son écran d'édition
 | `pivot_template_hierarchy` | ajouter ou réordonner les gabarits candidats |
 | `pivot_listing_index` | modifier l'index complet avant écriture |
 | `pivot_offer_schema` | ajuster le JSON-LD d'une offre |
+| `pivot_detail_title_parts` | éléments du titre d'une fiche : type, nom, localité, date |
+| `pivot_title_type_label` | type placé avant le nom dans le titre d'une fiche |
 | `pivot_event_prices` | montants (en euros) retenus pour le prix d'un événement dans le JSON-LD |
 | `pivot_schema_type_map` | correspondance type PIVOT → type schema.org |
 | `pivot_timezone` | fuseau des heures d'événement publiées en JSON-LD (`Europe/Brussels` par défaut) |

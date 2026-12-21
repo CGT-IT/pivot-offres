@@ -847,15 +847,11 @@ class Pivot_Seo {
 	 * @return array Place.
 	 */
 	private function event_location( $offer, $location, $fallback, $lang ) {
-		$name  = Pivot_Templates::instance()->first_spec_value( $offer, array( 'urn:fld:lieuevt' ), $lang );
-		$name  = '' !== $name ? pivot_plain_text( $name ) : '';
-		$venue = self::linked_offer( $offer, array(), array( 24 ) );
+		$found = self::event_venue( $offer, $lang );
+		$name  = $found['name'];
+		$venue = $found['offer'];
 
 		if ( $venue ) {
-			if ( '' === $name ) {
-				$name = Pivot_Templates::offer_name( $venue, $lang );
-			}
-
 			$venue_location = $this->location( $venue, $lang );
 
 			if ( empty( $location['address'] ) && ! empty( $venue_location['address'] ) ) {
@@ -873,6 +869,30 @@ class Pivot_Seo {
 				'name'  => '' !== $name ? $name : $fallback,
 			),
 			$location
+		);
+	}
+
+	/**
+	 * Lieu nommé d'un événement : le champ « lieu de l'événement »
+	 * (urn:fld:lieuevt), à défaut le nom d'une salle (type 24) liée à
+	 * l'offre. Sert au JSON-LD et à l'adresse de l'agenda (Pivot_Calendar).
+	 *
+	 * @param array  $offer Offre.
+	 * @param string $lang  Langue.
+	 * @return array name (vide si inconnu) et offer (la salle liée, vide sans salle).
+	 */
+	public static function event_venue( $offer, $lang ) {
+		$name  = Pivot_Templates::instance()->first_spec_value( $offer, array( 'urn:fld:lieuevt' ), $lang );
+		$name  = '' !== $name ? pivot_plain_text( $name ) : '';
+		$venue = self::linked_offer( $offer, array(), array( 24 ) );
+
+		if ( $venue && '' === $name ) {
+			$name = (string) Pivot_Templates::offer_name( $venue, $lang );
+		}
+
+		return array(
+			'name'  => trim( $name ),
+			'offer' => $venue,
 		);
 	}
 

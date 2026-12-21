@@ -48,8 +48,9 @@ class Pivot_Index_Builder {
 	 * 3 : fichier GPX (clé g), pour le tracé sur la carte du listing.
 	 * 4 : valeur du champ de tri de la page (clé sort), voir sorted() ;
 	 *     périodes d'un événement (clé dt), pour le tri des shortcodes.
-	 * 5 : périodes d'un événement avec leurs heures (clé ev), pour l'agenda
-	 *     de la page (Pivot_Calendar). Elles restent côté serveur.
+	 * 5 : périodes d'un événement avec leurs heures (clé ev) et son adresse
+	 *     complète par langue (clé el), pour l'agenda de la page
+	 *     (Pivot_Calendar). Elles restent côté serveur.
 	 */
 	const RECORD_FORMAT = 5;
 
@@ -730,6 +731,16 @@ class Pivot_Index_Builder {
 
 		if ( $events ) {
 			$record['ev'] = $events;
+
+			// Adresse complète pour l'agenda, dans chaque langue (lieu nommé,
+			// boîte, lieu-dit, pays), que l'entrée d'index n'a pas.
+			foreach ( $langs as $lang ) {
+				$location = Pivot_Calendar::location( $offer, $lang );
+
+				if ( '' !== $location ) {
+					$record['el'][ $lang ] = $location;
+				}
+			}
 		}
 
 		// Valeur de tri, lue ici : quand publish() range les fiches, l'offre

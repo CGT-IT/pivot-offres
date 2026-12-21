@@ -485,7 +485,7 @@ class Pivot_Calendar {
 				'code'     => $code,
 				'summary'  => Pivot_Templates::offer_name( $offer, $lang ),
 				'url'      => Pivot_Rewrites::detail_url( $code, (int) pivot_get( $offer, 'type', 0 ), $lang ),
-				'location' => Pivot_Templates::instance()->offer_address_line( $offer, $lang ),
+				'location' => self::location( $offer, $lang ),
 				'excerpt'  => wp_trim_words( pivot_plain_text( Pivot_Templates::offer_description_html( $offer, $lang ) ), 80, '…' ),
 				'lat'      => pivot_get( $offer, 'address.lat' ),
 				'lng'      => pivot_get( $offer, 'address.lng' ),
@@ -493,6 +493,66 @@ class Pivot_Calendar {
 			$offer,
 			$lang
 		);
+	}
+
+	/**
+	 * Adresse complète d'un événement, sur une ligne, pour le champ « lieu »
+	 * des agendas : « Pouhon Pierre-le-Grand, Rue du Marché 1a, 4900 Spa,
+	 * Belgique ».
+	 *
+	 * Dans l'ordre : le lieu nommé (Pivot_Seo::event_venue()), la rue avec
+	 * numéro et boîte, le lieu-dit, le code postal et la localité, le pays.
+	 * Sans rue, l'adresse est celle de la salle liée si elle en a une. Le
+	 * pays aide les agendas à placer l'adresse sur une carte : beaucoup
+	 * d'événements n'ont dans PIVOT que « 4900 Spa ».
+	 *
+	 * @param array  $offer Offre normalisée.
+	 * @param string $lang  Langue.
+	 * @return string
+	 */
+	public static function location( $offer, $lang ) {
+		$venue  = Pivot_Seo::event_venue( $offer, $lang );
+		$source = $offer;
+
+		if ( ! trim( (string) pivot_get( $offer, 'address.street', '' ) ) && $venue['offer'] && trim( (string) pivot_get( $venue['offer'], 'address.street', '' ) ) ) {
+			$source = $venue['offer'];
+		}
+
+		$street = trim( (string) pivot_get( $source, 'address.street', '' ) );
+		$number = trim( (string) pivot_get( $source, 'address.number', '' ) );
+		$box    = trim( (string) pivot_get( $source, 'address.box', '' ) );
+
+		if ( '' !== $street && '' !== $number && '-' !== $number ) {
+			$street .= ' ' . $number . ( '' !== $box ? '/' . $box : '' );
+		}
+
+		$locality = trim( (string) Pivot_Templates::instance()->offer_locality( $source, $lang ) );
+		$country  = Pivot_I18n::pick( pivot_get( $source, 'address.country_labels', array() ), $lang, (string) pivot_get( $source, 'address.country', '' ) );
+
+		$parts = array(
+			$venue['name'],
+			$street,
+			trim( (string) pivot_get( $source, 'address.place', '' ) ),
+			trim( pivot_get( $source, 'address.zip', '' ) . ' ' . $locality ),
+			trim( (string) $country ),
+		);
+
+		$out  = array();
+		$seen = array();
+
+		foreach ( $parts as $part ) {
+			$key = mb_strtolower( $part );
+
+			// Un lieu-dit qui répète la localité, un lieu nommé comme la rue…
+			if ( '' === $part || isset( $seen[ $key ] ) || ( $locality && mb_strtolower( $locality ) === $key ) ) {
+				continue;
+			}
+
+			$seen[ $key ] = true;
+			$out[]        = $part;
+		}
+
+		return implode( ', ', $out );
 	}
 
 	/**
@@ -513,8 +573,16 @@ class Pivot_Calendar {
 			return array();
 		}
 
-		$street = trim( pivot_get( $item, 'r', '' ) . ' ' . pivot_get( $item, 'nu', '' ) );
-		$place  = trim( pivot_get( $item, 'z', '' ) . ' ' . pivot_get( $item, 'l', '' ) );
+		// Adresse complète préparée par build_record() (clé el) ; à défaut,
+		// celle de l'entrée d'index.
+		$location = trim( (string) pivot_get( $record, array( 'el', $lang ), '' ) );
+
+		if ( '' === $location ) {
+			$number   = (string) pivot_get( $item, 'nu', '' );
+			$street   = trim( pivot_get( $item, 'r', '' ) . ( '-' !== $number ? ' ' . $number : '' ) );
+			$place    = trim( pivot_get( $item, 'z', '' ) . ' ' . pivot_get( $item, 'l', '' ) );
+			$location = implode( ', ', array_filter( array( $street, $place ) ) );
+		}
 
 		return self::period_events(
 			$periods,
@@ -522,7 +590,7 @@ class Pivot_Calendar {
 				'code'     => (string) pivot_get( $item, 'c', '' ),
 				'summary'  => (string) pivot_get( $item, 'n', '' ),
 				'url'      => (string) pivot_get( $item, 'u', '' ),
-				'location' => implode( ', ', array_filter( array( $street, $place ) ) ),
+				'location' => $location,
 				'excerpt'  => (string) pivot_get( $item, 'd', '' ),
 				'lat'      => pivot_get( $item, 'lat' ),
 				'lng'      => pivot_get( $item, 'lng' ),

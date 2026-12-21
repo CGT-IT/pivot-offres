@@ -1142,6 +1142,12 @@ class Pivot_Seo {
 		$optional = array();
 		$sitemap  = function_exists( 'get_sitemap_url' ) ? get_sitemap_url( 'index' ) : false;
 
+		// Yoast SEO coupe le plan du cœur (get_sitemap_url() rend false) et
+		// publie le sien, qui contient aussi nos pages.
+		if ( ! $sitemap && isset( $GLOBALS['wpseo_sitemaps'] ) && class_exists( 'WPSEO_Sitemaps_Router' ) ) {
+			$sitemap = WPSEO_Sitemaps_Router::get_base_url( 'sitemap_index.xml' );
+		}
+
 		if ( $sitemap ) {
 			$optional[] = '- [' . __( 'Plan du site XML', 'pivot-offres' ) . '](' . esc_url_raw( $sitemap ) . ')';
 		}

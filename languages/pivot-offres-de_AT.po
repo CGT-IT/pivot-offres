@@ -1652,11 +1652,11 @@ msgstr "Beschreibung"
 msgid "Plan du site"
 msgstr "Sitemap"
 
-msgid "Ajouter les pages de listing et les fiches au plan du site XML de WordPress"
-msgstr "Listenseiten und Detailseiten zur XML-Sitemap von WordPress hinzufügen"
+msgid "Ajouter les pages de listing et les fiches au plan du site XML (WordPress ou Yoast SEO)"
+msgstr "Listenseiten und Detailseiten zur XML-Sitemap hinzufügen (WordPress oder Yoast SEO)"
 
-msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Sans effet si une extension SEO remplace le plan du site de WordPress par le sien."
-msgstr "Die Adressen werden aus den bereits erstellten Indizes gelesen, ohne Aufruf von PIVOT. Ohne Wirkung, wenn eine SEO-Erweiterung die WordPress-Sitemap durch ihre eigene ersetzt."
+msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Avec Yoast SEO, elles rejoignent son plan du site (sitemap_index.xml). Sans effet avec une autre extension SEO qui remplace le plan du site de WordPress par le sien."
+msgstr "Die Adressen werden aus den bereits erstellten Indizes gelesen, ohne Aufruf von PIVOT. Mit Yoast SEO werden sie in dessen Sitemap (sitemap_index.xml) aufgenommen. Ohne Wirkung mit einer anderen SEO-Erweiterung, die die WordPress-Sitemap durch ihre eigene ersetzt."
 
 msgid "Fichier llms.txt"
 msgstr "Datei llms.txt"

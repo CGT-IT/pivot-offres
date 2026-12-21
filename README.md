@@ -456,6 +456,7 @@ WordPress ajoute d'habitude une barre oblique finale aux adresses par une redire
   - un lieu ou un établissement porte adresse, coordonnées GPS, téléphone, équipements (`amenityFeature`) ; un établissement, en plus, son courriel, et un hébergement son classement (`starRating`) et son nombre de chambres ;
   - `sameAs` rassemble le site officiel et les réseaux sociaux, sans les sites de réservation.
 - Plan du site : les pages de listing et les fiches de toutes les langues sont ajoutées au plan du site XML de WordPress (`wp-sitemap-pivot-listings-1.xml`, `wp-sitemap-pivot-offers-1.xml`). Les adresses viennent des index déjà construits : aucun appel à PIVOT.
+  - Avec **Yoast SEO**, qui remplace le plan du site de WordPress par le sien, les mêmes adresses entrent dans son index `sitemap_index.xml`, sous `pivot-listings-sitemap.xml` et `pivot-offers-sitemap.xml` (`pivot-offers-sitemap2.xml`… au-delà du nombre d'adresses par plan de Yoast, 1 000 par défaut). Ce branchement n'existe que si Yoast est actif et que son plan du site est activé ; le cache des plans de Yoast est vidé à chaque mise à jour d'un index. Le lien du plan du site dans `llms.txt` suit.
 - `/llms.txt` : le sommaire du site à l'usage des agents conversationnels (format [llmstxt.org](https://llmstxt.org)), avec les pages de listing de chaque langue et leur description, puis le plan du site et les index JSON. Un fichier `llms.txt` déposé à la racine du site l'emporte.
 - Plan du site et `llms.txt` se désactivent dans **PIVOT → Réglages**, section Affichage.
 - Une offre introuvable renvoie un vrai 404, jamais une page vide indexable.
@@ -1009,6 +1010,7 @@ pivot-offres/
 │   ├── class-pivot-rest.php      livraison de l'index, progression, GPX d'une offre
 │   ├── class-pivot-seo.php       titres, canoniques, JSON-LD, llms.txt
 │   ├── class-pivot-sitemap.php   pages de listing et fiches dans le plan du site XML
+│   ├── class-pivot-sitemap-yoast.php   les mêmes dans le plan du site de Yoast SEO
 │   ├── class-pivot-templates.php rendu et aides d'affichage
 │   ├── class-pivot-admin-bar.php boutons « Rafraîchir l'offre » (fiches) et « Reconstruire l'index » (listings)
 │   ├── class-pivot-page-cache.php purge du cache de page de W3 Total Cache

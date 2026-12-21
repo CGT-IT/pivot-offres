@@ -156,8 +156,8 @@ class Pivot_Settings {
 		) );
 
 		$this->field( 'sitemap', __( 'Plan du site', 'pivot-offres' ), 'pivot_display', 'checkbox', array(
-			'label' => __( 'Ajouter les pages de listing et les fiches au plan du site XML de WordPress', 'pivot-offres' ),
-			'help'  => __( 'Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Sans effet si une extension SEO remplace le plan du site de WordPress par le sien.', 'pivot-offres' ),
+			'label' => __( 'Ajouter les pages de listing et les fiches au plan du site XML (WordPress ou Yoast SEO)', 'pivot-offres' ),
+			'help'  => __( 'Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Avec Yoast SEO, elles rejoignent son plan du site (sitemap_index.xml). Sans effet avec une autre extension SEO qui remplace le plan du site de WordPress par le sien.', 'pivot-offres' ),
 		) );
 
 		$this->field( 'legacy_redirect', __( 'Anciennes adresses de fiche', 'pivot-offres' ), 'pivot_display', 'checkbox', array(

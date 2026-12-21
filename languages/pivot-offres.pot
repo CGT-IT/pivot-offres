@@ -2215,11 +2215,11 @@ msgid "Plan du site"
 msgstr ""
 
 #: admin/class-pivot-settings.php
-msgid "Ajouter les pages de listing et les fiches au plan du site XML de WordPress"
+msgid "Ajouter les pages de listing et les fiches au plan du site XML (WordPress ou Yoast SEO)"
 msgstr ""
 
 #: admin/class-pivot-settings.php
-msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Sans effet si une extension SEO remplace le plan du site de WordPress par le sien."
+msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Avec Yoast SEO, elles rejoignent son plan du site (sitemap_index.xml). Sans effet avec une autre extension SEO qui remplace le plan du site de WordPress par le sien."
 msgstr ""
 
 #: admin/class-pivot-settings.php

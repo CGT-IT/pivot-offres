@@ -1504,6 +1504,10 @@ msgid "Réponses brutes"
 msgstr ""
 
 #: admin/class-pivot-tools.php
+msgid "Vérification des photos"
+msgstr ""
+
+#: admin/class-pivot-tools.php
 msgid "Cache"
 msgstr ""
 

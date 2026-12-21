@@ -1124,6 +1124,10 @@ msgstr "Build states"
 msgid "Réponses brutes"
 msgstr "Raw responses"
 
+#: admin/class-pivot-tools.php
+msgid "Vérification des photos"
+msgstr "Photo checks"
+
 msgid "Cache"
 msgstr "Cache"
 

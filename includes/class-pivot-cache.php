@@ -67,7 +67,7 @@ class Pivot_Cache {
 	 * @return array
 	 */
 	public static function groups() {
-		return array( 'index', 'offers', 'thesaurus', 'build', 'raw' );
+		return array( 'index', 'offers', 'thesaurus', 'build', 'raw', 'media' );
 	}
 
 	/**
@@ -449,7 +449,7 @@ class Pivot_Cache {
 		// `index` est écarté : il ne contient que des fichiers bruts, sans
 		// enveloppe ni date d'expiration, et les décoder coûterait cher pour
 		// rien.
-		foreach ( array( 'offers', 'raw', 'thesaurus', 'build' ) as $group ) {
+		foreach ( array( 'offers', 'raw', 'thesaurus', 'build', 'media' ) as $group ) {
 			$dir = self::directory( $group );
 			foreach ( (array) glob( $dir . '*.json' ) as $file ) {
 				$raw = file_get_contents( $file ); // phpcs:ignore

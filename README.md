@@ -467,6 +467,9 @@ WordPress ajoute d'habitude une barre oblique finale aux adresses par une redire
 - `/llms.txt` : le sommaire du site à l'usage des agents conversationnels (format [llmstxt.org](https://llmstxt.org)), avec les pages de listing de chaque langue et leur description, puis le plan du site et les index JSON. Un fichier `llms.txt` déposé à la racine du site l'emporte.
 - Plan du site et `llms.txt` se désactivent dans **PIVOT → Réglages**, section Affichage.
 - Une offre introuvable renvoie un vrai 404, jamais une page vide indexable.
+- Photos supprimées dans PIVOT : une photo encore liée à l'offre mais effacée chez PIVOT répond par une erreur 500 (`[EPI007] Error reading image`), un code de média inconnu par une icône générique ; la galerie affichait un cadre vide. Deux niveaux les retirent :
+  - dans le navigateur, `assets/js/pivot-images.js` (chargé dans l'en-tête des pages du plugin et des contenus qui utilisent le shortcode) retire toute photo qui échoue : de la galerie (la suivante prend la grande place), des vignettes (les pastilles de fermeture restent) et de la bulle de carte ;
+  - sur le serveur, les photos d'une fiche affichée sont vérifiées en tâche de fond (`pivot_check_media`, une miniature par photo), une fois par mois, une fois par semaine pour une photo introuvable. Une photo introuvable sort de la galerie, de l'image de partage et du JSON-LD ; la vignette des listes prend la photo suivante à la prochaine écriture de l'index ; la fiche est vidée du cache de page et le journal le note. Les résultats sont dans le groupe de cache **Vérification des photos** ; le filtre `pivot_check_media` coupe la vérification côté serveur.
 - Une fiche n'a qu'une adresse : ses autres formes (sans le type, `?type=`, barre oblique finale) sont redirigées en 301 vers son adresse canonique. Voir [URL des fiches détail](#url-des-fiches-détail).
 - Si Yoast SEO est actif, la canonique est alignée automatiquement. Sur les pages du plugin, ses balises Open Graph et Twitter sont retirées : celles du plugin, avec l'image de la page ou de l'offre, restent seules, au lieu de passer après le logo du site. Avec une autre extension SEO, vérifiez qu'Open Graph et la méta description ne sortent pas en double sur les pages du plugin.
 
@@ -948,6 +951,7 @@ Le nombre de colonnes d'une page de listing se règle dans son écran d'édition
 | `pivot_offer_schema` | ajuster le JSON-LD d'une offre |
 | `pivot_detail_title_parts` | éléments du titre d'une fiche : type, nom, localité, date |
 | `pivot_title_type_label` | type placé avant le nom dans le titre d'une fiche |
+| `pivot_check_media` | vérifier ou non, en tâche de fond, les photos des fiches affichées |
 | `pivot_event_prices` | montants (en euros) retenus pour le prix d'un événement dans le JSON-LD |
 | `pivot_schema_type_map` | correspondance type PIVOT → type schema.org |
 | `pivot_timezone` | fuseau des heures d'événement publiées en JSON-LD (`Europe/Brussels` par défaut) |
@@ -1020,6 +1024,7 @@ pivot-offres/
 │   ├── class-pivot-rest.php      livraison de l'index, progression, GPX d'une offre
 │   ├── class-pivot-seo.php       titres, canoniques, JSON-LD, llms.txt
 │   ├── class-pivot-sitemap.php   pages de listing et fiches dans le plan du site XML
+│   ├── class-pivot-media.php     photos supprimées dans PIVOT : vérification et retrait
 │   ├── class-pivot-sitemap-yoast.php   les mêmes dans le plan du site de Yoast SEO
 │   ├── class-pivot-templates.php rendu et aides d'affichage
 │   ├── class-pivot-admin-bar.php boutons « Rafraîchir l'offre » (fiches) et « Reconstruire l'index » (listings)

@@ -386,6 +386,7 @@ class Pivot_Templates {
 		}
 
 		wp_enqueue_style( 'pivot-offres', PIVOT_URL . 'assets/css/pivot.css', array(), PIVOT_VERSION );
+		Pivot_Media::enqueue_script();
 
 		// Fermé aujourd'hui ou non : décidé à la date du visiteur, sur les
 		// vignettes comme sur la fiche (Pivot_Closures).
@@ -845,13 +846,24 @@ class Pivot_Templates {
 	 * @return string
 	 */
 	public function offer_image( $offer, $thumb = null ) {
-		$media_code = pivot_get( $offer, 'media.default.code' );
+		// La première photo qui n'est pas connue comme introuvable : une
+		// image de partage ou un JSON-LD qui pointent vers une erreur 500 ne
+		// servent à rien.
+		$media_code = '';
 
-		if ( ! $media_code ) {
-			$media_code = pivot_get( $offer, 'media.others.0.code' );
+		foreach ( array_merge( array( pivot_get( $offer, 'media.default' ) ), (array) pivot_get( $offer, 'media.others', array() ) ) as $media ) {
+			$candidate = (string) pivot_get( $media, 'code', '' );
+
+			if ( '' !== $candidate && ! Pivot_Media::is_broken( $candidate ) ) {
+				$media_code = $candidate;
+				break;
+			}
 		}
 
-		if ( ! $media_code ) {
+		$has_media = pivot_get( $offer, 'media.default.code' ) || pivot_get( $offer, 'media.others.0.code' );
+
+		// Sans aucun média, PIVOT sert l'image de l'offre sous son propre code.
+		if ( ! $media_code && ! $has_media ) {
 			$media_code = pivot_get( $offer, 'code' );
 		}
 
@@ -886,7 +898,9 @@ class Pivot_Templates {
 			$seen[]    = $code;
 		}
 
-		return $gallery;
+		// Sans les photos supprimées dans PIVOT, qui s'affichaient en cadre
+		// vide ; les autres sont vérifiées en tâche de fond (Pivot_Media).
+		return Pivot_Media::usable( $gallery, (string) pivot_get( $offer, 'code', '' ), (int) pivot_get( $offer, 'type', 0 ) );
 	}
 
 	/**

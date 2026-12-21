@@ -1124,6 +1124,10 @@ msgstr "Opbouwstatus"
 msgid "Réponses brutes"
 msgstr "Ruwe antwoorden"
 
+#: admin/class-pivot-tools.php
+msgid "Vérification des photos"
+msgstr "Controle van de foto's"
+
 msgid "Cache"
 msgstr "Cache"
 

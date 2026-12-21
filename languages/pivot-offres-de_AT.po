@@ -1124,6 +1124,10 @@ msgstr "Aufbaustatus"
 msgid "Réponses brutes"
 msgstr "Rohantworten"
 
+#: admin/class-pivot-tools.php
+msgid "Vérification des photos"
+msgstr "Prüfung der Fotos"
+
 msgid "Cache"
 msgstr "Cache"
 

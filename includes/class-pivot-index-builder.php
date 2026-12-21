@@ -580,8 +580,25 @@ class Pivot_Index_Builder {
 			$record['lng'] = round( (float) $lng, 6 );
 		}
 
-		$media_code   = pivot_get( $offer, 'media.default.code', $code );
-		$record['i']  = pivot_image_url( $media_code );
+		$media_code = pivot_get( $offer, 'media.default.code', $code );
+
+		// Photo supprimée dans PIVOT (Pivot_Media) : la suivante, ou aucune.
+		if ( Pivot_Media::is_broken( $media_code ) ) {
+			$media_code = '';
+
+			foreach ( (array) pivot_get( $offer, 'media.others', array() ) as $media ) {
+				$candidate = (string) pivot_get( $media, 'code', '' );
+
+				if ( '' !== $candidate && ! Pivot_Media::is_broken( $candidate ) ) {
+					$media_code = $candidate;
+					break;
+				}
+			}
+		}
+
+		if ( $media_code ) {
+			$record['i'] = pivot_image_url( $media_code );
+		}
 
 		// Champs traduits.
 		$type_labels = (array) pivot_get( $offer, 'type_labels', array() );

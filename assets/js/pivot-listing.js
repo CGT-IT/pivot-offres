@@ -773,6 +773,7 @@
 		}
 
 		renderCount();
+		renderCalendarExport();
 		renderGrid();
 		renderPagination( pages );
 		renderMap();
@@ -793,6 +794,44 @@
 			return;
 		}
 		countNode.textContent = state.filtered.length + ' ' + text( 'results' );
+	}
+
+	// « Exporter dans mon agenda » (Pivot_Calendar::listing_button()) : le
+	// formulaire envoie les offres datées que les filtres gardent. Sans filtre
+	// qui en écarte, le champ reste vide et le serveur exporte toute la page.
+	function renderCalendarExport() {
+		var forms = document.querySelectorAll( 'form[data-pivot-calendar-export]' );
+
+		if ( ! forms.length ) {
+			return;
+		}
+
+		var hasDates = function ( item ) {
+			return item && item.dt && item.dt.length;
+		};
+		var kept  = state.filtered.filter( hasDates );
+		var total = state.items.filter( hasDates ).length;
+		var codes = kept.length === total ? '' : kept.map( function ( item ) {
+			return item.c;
+		} ).join( ',' );
+
+		Array.prototype.forEach.call( forms, function ( form ) {
+			var field  = form.querySelector( 'input[name="codes"]' );
+			var count  = form.querySelector( '[data-pivot-calendar-count]' );
+			var button = form.querySelector( 'button[type="submit"]' );
+
+			if ( field ) {
+				field.value = codes;
+			}
+
+			if ( count ) {
+				count.textContent = String( kept.length );
+			}
+
+			if ( button ) {
+				button.disabled = ! kept.length;
+			}
+		} );
 	}
 
 	function announce( message ) {
@@ -855,7 +894,9 @@
 			html += '<p class="pivot-card-type">' + escapeHtml( item.tl ) + '</p>';
 		}
 
-		html += '<h2 class="pivot-card-title"><a href="' + url + '">' + name + '</a></h2>';
+		// Un paragraphe, et non un titre : une vignette ne sait pas sous quel
+		// niveau de titre elle sera placée (templates/parts/card.php).
+		html += '<p class="pivot-card-title"><a href="' + url + '">' + name + '</a></p>';
 
 		if ( item.z || item.l ) {
 			html += '<p class="pivot-card-place">' + escapeHtml( [ item.z, item.l ].filter( Boolean ).join( ' ' ) ) + '</p>';

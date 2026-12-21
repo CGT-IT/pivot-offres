@@ -80,9 +80,9 @@ $dates  = (array) pivot_get( $item, 'x.date.values', array() );
 			</p>
 		<?php endif; ?>
 
-		<h2 class="pivot-card-title">
+		<p class="pivot-card-title">
 			<a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $name ); ?></a>
-		</h2>
+		</p>
 
 		<?php if ( $place ) : ?>
 			<p class="pivot-card-place"><?php echo esc_html( $place ); ?></p>
@@ -98,6 +98,12 @@ $dates  = (array) pivot_get( $item, 'x.date.values', array() );
 				<span class="screen-reader-text"><?php echo esc_html( ' — ' . $name ); ?></span>
 			</a>
 		</p>
+
+		<?php
+		// Fichier .ics, Google Agenda, Outlook.com : le bouton ne prend que le
+		// code, les dates sont lues au moment du clic.
+		echo pivot_calendar_button( $code, array( 'name' => $name ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé par Pivot_Calendar::button().
+		?>
 
 	</div>
 

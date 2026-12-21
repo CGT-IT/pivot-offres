@@ -446,19 +446,31 @@ WordPress ajoute d'habitude une barre oblique finale aux adresses par une redire
 ## Référencement
 
 - Titre, méta description et canonique sur les listes et les fiches ; `rel="prev"`/`rel="next"` sur les pages paginées. Une page de listing sans description SEO saisie prend le début de son introduction ; toute méta description est coupée à 160 caractères, sur un espace.
+- Titre d'une fiche : le type, le nom, la localité, et pour un événement le mois et l'année de la période présentée — « Gîte Le Vieux Moulin, Mellier », « Restaurant Au couillon, Neufchâteau », « Brame du cerf, Fauvillers, septembre 2027 ». La date distingue les éditions d'un événement qui revient chaque année.
+  - Le type n'est mis que pour les types dont le libellé PIVOT se lit comme un nom commun : hôtel, gîte, chambre d'hôtes, meublé, camping, village de vacances, aires et endroits de camp, producteur, artisan, boutique de terroir ; la restauration devient « Restaurant ». Il est omis quand le nom le dit déjà (« Camping de la Sûre », « Brasserie du Lac »), la localité quand le nom la contient.
+  - Le nom du site n'est ajouté que si le titre complet tient en 65 caractères.
+  - Filtres : `pivot_detail_title_parts` (éléments `type`, `name`, `locality`, `date`) et `pivot_title_type_label` (type placé avant le nom).
 - Open Graph et Twitter Card. L'image de partage d'une page de listing est son **image d'en-tête**, à défaut celle de la première offre affichée ; le filtre `pivot_listing_image` peut la remplacer.
 - JSON-LD, seule source de données structurées (les gabarits ne portent plus de micro-données `itemprop`, qui décrivaient une seconde entité pour la même offre) :
   - sur les listes, un `CollectionPage` et l'`ItemList` des offres affichées ;
   - sur les fiches, un `WebPage` (langue, date de modification de l'offre), l'offre elle-même et un `BreadcrumbList`.
 - Le type schema.org de l'offre suit le type PIVOT (`Hotel`, `BedAndBreakfast`, `Campground`, `Event`, `Restaurant`, `TouristTrip`…), à défaut sa famille. Les propriétés suivent le type :
-  - un événement porte ses dates (la prochaine période, heures comprises) et son lieu. Sans date lisible, il est décrit comme `TouristAttraction`, Google rejetant un `Event` sans date de début ;
+  - un événement porte ses dates (la prochaine période, heures comprises) et son lieu. Sans date lisible, il est décrit comme `TouristAttraction`, Google rejetant un `Event` sans date de début. Les autres propriétés qui conditionnent l'encadré Événements de Google :
+    - le **lieu** (`location`) prend le nom du champ « lieu de l'événement » (`urn:fld:lieuevt`), à défaut celui d'une salle (type 24) liée comme offre connexe, à défaut la commune ; l'adresse et les coordonnées sont celles de l'événement, à défaut celles de la salle ;
+    - l'**organisateur** (`organizer`) est le contact lié comme « Organisation » (`urn:lnk:contact:orga`), à défaut une structure événementielle, un « MICE - Organisateur » ou une structure associative liée, avec son site, son téléphone et son courriel ;
+    - le **prix** (`offers`) : un `Offer` à 0 € et `isAccessibleForFree` si la case « gratuit » (`urn:fld:tarifind:gratuite`) est cochée, sinon les prix minimum et maximum par public (`urn:fld:tarifind:pmin:adult`, `…:pmax:enfant`, prévente…) : un `Offer` pour un seul montant, un `AggregateOffer` de la fourchette pour plusieurs. Son adresse est le site de réservation de l'offre, à défaut la fiche. Le filtre `pivot_event_prices` corrige les montants retenus ;
   - un itinéraire porte son point de départ (`itinerary`) ;
   - un lieu ou un établissement porte adresse, coordonnées GPS, téléphone, équipements (`amenityFeature`) ; un établissement, en plus, son courriel, et un hébergement son classement (`starRating`) et son nombre de chambres ;
   - `sameAs` rassemble le site officiel et les réseaux sociaux, sans les sites de réservation.
 - Plan du site : les pages de listing et les fiches de toutes les langues sont ajoutées au plan du site XML de WordPress (`wp-sitemap-pivot-listings-1.xml`, `wp-sitemap-pivot-offers-1.xml`). Les adresses viennent des index déjà construits : aucun appel à PIVOT.
-- `/llms.txt` : le sommaire du site à l'usage des agents conversationnels (format [llmstxt.org](https://llmstxt.org)), avec les pages de listing de chaque langue et leur description, puis le plan du site et les index JSON. Un fichier `llms.txt` déposé à la racine du site l'emporte.
+  - Avec **Yoast SEO**, qui remplace le plan du site de WordPress par le sien, les mêmes adresses entrent dans son index `sitemap_index.xml`, sous `pivot-listings-sitemap.xml` et `pivot-offers-sitemap.xml` (`pivot-offers-sitemap2.xml`… au-delà du nombre d'adresses par plan de Yoast, 1 000 par défaut). Ce branchement n'existe que si Yoast est actif et que son plan du site est activé ; le cache des plans de Yoast est vidé à chaque mise à jour d'un index. Le lien du plan du site dans `llms.txt` suit.
+- `/llms.txt` : le sommaire du site à l'usage des agents conversationnels (format [llmstxt.org](https://llmstxt.org)), avec les pages de listing de chaque langue et leur description, puis le plan du site. Aucune adresse technique n'y figure (pas de route REST `/wp-json/`). Un fichier `llms.txt` déposé à la racine du site l'emporte.
 - Plan du site et `llms.txt` se désactivent dans **PIVOT → Réglages**, section Affichage.
 - Une offre introuvable renvoie un vrai 404, jamais une page vide indexable.
+- Fiches non traduites : sans descriptif dans la langue (`nl:urn:fld:descmarket` pour le néerlandais), une fiche reprend le texte français et fait doublon avec la page française. Sur un site multilingue, elle reste accessible aux visiteurs mais porte `noindex, follow` (balise robots du cœur, ou celle de Yoast SEO), sort des `hreflang` des autres langues et du plan du site. Une offre sans aucun descriptif n'a rien à traduire et reste indexée ; le français l'est toujours. Réglage **PIVOT → Réglages → Langues → Fiches non traduites**, coché par défaut ; le plan du site suit à la reconstruction suivante des index (marque `nt` de l'entrée d'index). Filtre `pivot_offer_translated`.
+- Photos supprimées dans PIVOT : une photo encore liée à l'offre mais effacée chez PIVOT répond par une erreur 500 (`[EPI007] Error reading image`), un code de média inconnu par une icône générique ; la galerie affichait un cadre vide. Deux niveaux les retirent :
+  - dans le navigateur, `assets/js/pivot-images.js` (chargé dans l'en-tête des pages du plugin et des contenus qui utilisent le shortcode) retire toute photo qui échoue : de la galerie (la suivante prend la grande place), des vignettes (les pastilles de fermeture restent) et de la bulle de carte ;
+  - sur le serveur, les photos d'une fiche affichée sont vérifiées en tâche de fond (`pivot_check_media`, une miniature par photo), une fois par mois, une fois par semaine pour une photo introuvable. Une photo introuvable sort de la galerie, de l'image de partage et du JSON-LD ; la vignette des listes prend la photo suivante à la prochaine écriture de l'index ; la fiche est vidée du cache de page et le journal le note. Les résultats sont dans le groupe de cache **Vérification des photos** ; le filtre `pivot_check_media_enabled` coupe la vérification côté serveur.
 - Une fiche n'a qu'une adresse : ses autres formes (sans le type, `?type=`, barre oblique finale) sont redirigées en 301 vers son adresse canonique. Voir [URL des fiches détail](#url-des-fiches-détail).
 - Si Yoast SEO est actif, la canonique est alignée automatiquement. Sur les pages du plugin, ses balises Open Graph et Twitter sont retirées : celles du plugin, avec l'image de la page ou de l'offre, restent seules, au lieu de passer après le logo du site. Avec une autre extension SEO, vérifiez qu'Open Graph et la méta description ne sortent pas en double sur les pages du plugin.
 
@@ -784,6 +796,62 @@ La version 2.9.0 ajoute ces données, et l'adresse du GPX, aux fiches gardées p
 
 Par le code : `pivot_closure_offer_types`, `pivot_closure_impact_label`, `pivot_closure_closed_text`, `pivot_closure_open_text`.
 
+### Ajouter un événement à son agenda
+
+Un bouton **Ajouter à mon agenda** ouvre un petit menu à trois entrées :
+
+- **Fichier .ics** : Apple Calendrier, Outlook pour ordinateur, Thunderbird, et la plupart des agendas sur téléphone ;
+- **Google Agenda** et **Outlook.com** : le formulaire de création d'événement du service, prérempli.
+
+Le gabarit de fiche commun (`detail.php`) le pose dans l'encart latéral de toute offre qui a des dates. Dans un gabarit de thème, une ligne suffit :
+
+```php
+<?php if ( Pivot_Calendar::has_dates( $pivot_offer ) ) : ?>
+	<?php echo pivot_calendar_button( pivot_get( $pivot_offer, 'code' ), array( 'name' => $pivot_name ) ); ?>
+<?php endif; ?>
+```
+
+`pivot_calendar_button()` ne prend que le code de l'offre : les dates sont lues au moment du clic. Le bouton se pose donc aussi dans une vignette, dont le HTML est figé dans l'index (voir `templates/examples/card-evenement.php`). **Reconstruisez les index** après l'avoir ajouté à une vignette.
+
+| Argument | Rôle |
+|---|---|
+| `class` | classes du bouton, pour reprendre ceux du thème (`btn btn-primary`) ; par défaut `pivot-button pivot-button-ghost` |
+| `name` | nom de l'offre, lu par les lecteurs d'écran à la suite du libellé : utile quand une page porte plusieurs boutons |
+| `icon` | HTML de l'icône (`<i class="far fa-calendar-plus"></i>`) ; `false` pour aucune ; par défaut un calendrier en SVG |
+| `label` | libellé du bouton |
+| `lang` | langue des entrées ; par défaut celle de la page |
+
+Le menu est un `<details>` : il s'ouvre au clic comme au clavier, sans script. `assets/js/pivot-calendar.js`, chargé avec le bouton, le referme quand on clique ailleurs, qu'on appuie sur Échap ou qu'un agenda a été choisi.
+
+**Ce que reçoit l'agenda.** Le point d'entrée est `/?pivot_calendar=CODE&pivot_to=ics|google|outlook&pivot_lang=fr`. Il n'est pas indexé (`X-Robots-Tag`, liens `nofollow`) et pas mis en cache de page.
+
+- Le fichier .ics reçoit **toutes les périodes à venir** de l'événement, une entrée par période, 50 au plus ; Google et Outlook.com, qui n'acceptent qu'un événement, **la période en cours ou la prochaine**. Pour un événement terminé : la dernière période.
+- Une période **d'un jour, avec une heure de début**, devient un rendez-vous, de la première heure d'ouverture à la dernière heure de fermeture, ou d'une heure si la fermeture n'est pas connue. Une fermeture avant l'ouverture (22:00 – 02:00) passe au lendemain.
+- Une période **sans heure, ou sur plusieurs jours**, devient une entrée « journée entière », marquée disponible : une exposition de trois mois ouverte de 10 à 18 heures ne doit pas occuper l'agenda jour et nuit. Ses horaires vont dans la description.
+- La description reprend les dates et horaires tels que la fiche les écrit, le début du descriptif, puis l'adresse de la fiche. Le lieu est l'adresse complète de l'événement, sur une ligne (`Pivot_Calendar::location()`) : lieu nommé (champ « lieu de l'événement », à défaut salle liée), rue avec numéro et boîte, lieu-dit, code postal et localité, pays (« Place Saint-Remacle 24, 4970 Stavelot, Belgique »). Sans rue, c'est l'adresse de la salle liée si elle en a une. Beaucoup d'événements n'ont dans PIVOT que le code postal et la localité : le pays aide alors l'agenda à situer l'adresse. Pour l'export d'une page, cette ligne est préparée dans chaque langue à la construction de l'index (clé `el`).
+- Les heures sont lues dans le fuseau de `pivot_timezone` et écrites en temps universel.
+
+Par le code : `pivot_calendar_event` retouche une entrée (titre, description, lieu) ; `pivot_calendar_links` retire ou ajoute une entrée du menu.
+
+#### Exporter l'agenda d'une page
+
+Une page de listing qui contient des événements propose **Exporter dans mon agenda (.ics)** : un fichier avec tous ses événements à venir, une entrée par période. Le gabarit commun (`listing.php`) le pose sous les critères. Dans un gabarit de thème :
+
+```php
+<?php echo pivot_calendar_listing_button( $pivot_listing, array( 'class' => 'btn btn-primary' ) ); ?>
+```
+
+Mêmes arguments que le bouton d'un événement (`class`, `label`, `icon`, `lang`). Rien n'est rendu si la page n'a pas d'événement. C'est un formulaire : posez-le **hors du formulaire des critères**, un formulaire ne s'imbrique pas dans un autre.
+
+- **L'export suit les filtres.** Le bouton affiche le nombre d'événements gardés. `pivot-listing.js` tient à jour la liste des offres que les filtres et la recherche gardent, et le serveur n'exporte que celles-là. Sans filtre, ou sans JavaScript, c'est toute la page. Le bouton se désactive quand aucun événement ne reste.
+- **Aucun appel à PIVOT au moment de l'export.**
+  - À la construction de l'index, chaque offre garde ses périodes avec leurs heures dans sa fiche neutre (clé `ev`, qui ne passe pas dans l'index public).
+  - À chaque publication de l'index, l'agenda de la page est préparé dans chaque langue et rangé dans le cache privé.
+  - L'export l'assemble au moment de la demande et écarte les périodes terminées ce jour-là. Au plus 50 entrées par événement et 2 000 par fichier.
+- **Après la mise à jour du plugin, reconstruisez les index** des pages d'événements. Sans cela, le bouton n'apparaît pas, et le point d'entrée répond que l'agenda est en préparation. La mise à jour de nuit suivante le fait de toute façon : le format des fiches neutres a changé (`RECORD_FORMAT` 5).
+
+Le point d'entrée est `POST /?pivot_calendar_listing=ID&pivot_lang=fr`, avec un champ `codes` facultatif (codes séparés par des virgules). Le fichier porte le titre de la page (`X-WR-CALNAME`). Le filtre `pivot_calendar_event` s'applique aussi à ces entrées, au moment de la publication : il reçoit alors la fiche neutre de l'offre au lieu de l'offre.
+
 ### Gabarits d'exemple
 
 `templates/examples/` contient deux fichiers commentés qui ne sont jamais chargés : `card-evenement.php` et `detail-hebergement.php`. Copiez-les dans `pivot-offres/` de votre thème et renommez-les pour qu'ils s'appliquent.
@@ -938,8 +1006,15 @@ Le nombre de colonnes d'une page de listing se règle dans son écran d'édition
 | `pivot_template_hierarchy` | ajouter ou réordonner les gabarits candidats |
 | `pivot_listing_index` | modifier l'index complet avant écriture |
 | `pivot_offer_schema` | ajuster le JSON-LD d'une offre |
+| `pivot_detail_title_parts` | éléments du titre d'une fiche : type, nom, localité, date |
+| `pivot_title_type_label` | type placé avant le nom dans le titre d'une fiche |
+| `pivot_offer_translated` | décider si une offre est traduite dans une langue (noindex, hreflang, plan du site) |
+| `pivot_check_media_enabled` | vérifier ou non, en tâche de fond, les photos des fiches affichées |
+| `pivot_event_prices` | montants (en euros) retenus pour le prix d'un événement dans le JSON-LD |
 | `pivot_schema_type_map` | correspondance type PIVOT → type schema.org |
-| `pivot_timezone` | fuseau des heures d'événement publiées en JSON-LD (`Europe/Brussels` par défaut) |
+| `pivot_timezone` | fuseau des heures d'événement publiées en JSON-LD et envoyées aux agendas (`Europe/Brussels` par défaut) |
+| `pivot_calendar_event` | retoucher une entrée d'agenda : titre, description, lieu (`$event`, `$source` — l'offre, ou sa fiche neutre pour l'agenda d'une page —, `$period`, `$lang`) |
+| `pivot_calendar_links` | entrées du menu « Ajouter à mon agenda » (`ics`, `google`, `outlook`) |
 | `pivot_listing_image` | image de partage (`og:image`) d'une page de listing |
 | `pivot_sitemap_urls` | adresses publiées dans le plan du site XML |
 | `pivot_detail_redirect` | destination de la redirection 301 d'une fiche demandée sous une autre forme que son adresse canonique ; chaîne vide pour la couper (`$target`, `$requested`, `$offer`) |
@@ -1007,8 +1082,11 @@ pivot-offres/
 │   ├── class-pivot-types.php     familles de types lues dans le thesaurus
 │   ├── class-pivot-rewrites.php  URL de listing et fiches /details/
 │   ├── class-pivot-rest.php      livraison de l'index, progression, GPX d'une offre
+│   ├── class-pivot-calendar.php  « Ajouter à mon agenda » (.ics, Google Agenda, Outlook.com) et export de l'agenda d'une page
 │   ├── class-pivot-seo.php       titres, canoniques, JSON-LD, llms.txt
 │   ├── class-pivot-sitemap.php   pages de listing et fiches dans le plan du site XML
+│   ├── class-pivot-media.php     photos supprimées dans PIVOT : vérification et retrait
+│   ├── class-pivot-sitemap-yoast.php   les mêmes dans le plan du site de Yoast SEO
 │   ├── class-pivot-templates.php rendu et aides d'affichage
 │   ├── class-pivot-admin-bar.php boutons « Rafraîchir l'offre » (fiches) et « Reconstruire l'index » (listings)
 │   ├── class-pivot-page-cache.php purge du cache de page de W3 Total Cache

@@ -726,9 +726,13 @@ a.pivot-map-popup-media:hover img {
 	text-transform: uppercase;
 }
 
+/* Un paragraphe et non un titre (h2 jusqu'en 2.16) : une vignette se
+   retrouve dans un listing, un shortcode, un widget, sous un niveau de titre
+   qu'elle ne connaît pas. Le gras est celui qu'avait le h2. */
 .pivot-card-title {
 	margin: 0;
 	font-size: 1.1rem;
+	font-weight: 700;
 	line-height: 1.3;
 }
 
@@ -937,6 +941,101 @@ a.pivot-map-popup-media:hover img {
 .pivot-reference {
 	color: var( --pivot-muted );
 	font-size: 0.82em;
+}
+
+/* ------------------------------------------------------------------ agenda */
+
+/* « Ajouter à mon agenda » (Pivot_Calendar::button()) : un <details>, dont le
+   menu s'ouvre par-dessus ce qui suit. Les valeurs de repli servent hors des
+   pages du plugin, où les variables ne sont pas définies. */
+
+.pivot-calendar {
+	position: relative;
+	display: inline-block;
+}
+
+.pivot-calendar > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+	list-style: none;
+	cursor: pointer;
+}
+
+.pivot-calendar > summary::-webkit-details-marker {
+	display: none;
+}
+
+.pivot-calendar-icon {
+	flex: none;
+}
+
+.pivot-calendar-menu {
+	position: absolute;
+	z-index: 50;
+	top: calc( 100% + 4px );
+	left: 0;
+	min-width: 100%;
+	margin: 0;
+	padding: 0.3em 0;
+	border: var( --pivot-border, 1px solid rgba( 0, 0, 0, 0.12 ) );
+	border-radius: var( --pivot-radius, 6px );
+	background: #fff;
+	color: #222;
+	box-shadow: 0 6px 18px rgba( 0, 0, 0, 0.15 );
+	list-style: none;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.pivot-calendar-menu li {
+	margin: 0;
+	padding: 0;
+}
+
+.pivot-calendar-menu a {
+	display: block;
+	padding: 0.45em 1em;
+	color: inherit;
+	text-decoration: none;
+}
+
+.pivot-calendar-menu a:hover,
+.pivot-calendar-menu a:focus-visible {
+	background: rgba( 0, 0, 0, 0.06 );
+	text-decoration: underline;
+}
+
+.pivot-detail-calendar {
+	margin: 0 0 var( --pivot-gap, 1.5rem );
+}
+
+.pivot-card .pivot-calendar {
+	margin-top: 0.5em;
+}
+
+/* Export de l'agenda d'une page (Pivot_Calendar::listing_button()). */
+.pivot-calendar-export {
+	margin: 0 0 var( --pivot-gap, 1.5rem );
+}
+
+.pivot-calendar-export button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+}
+
+.pivot-calendar-export button:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+/* La vignette dont le menu est ouvert passe devant ses voisines : une
+   vignette qui crée son propre empilement (transform, z-index) cacherait
+   sinon le menu sous la rangée suivante. */
+.pivot-card:has( .pivot-calendar[open] ) {
+	position: relative;
+	z-index: 5;
 }
 
 /* -------------------------------------------------------------- fermetures */

@@ -863,6 +863,79 @@ class Pivot_Fields {
 	}
 
 	/**
+	 * Périodes d'un événement, avec leurs heures.
+	 *
+	 * Un objet urn:obj:date par période, chacun avec sa date de début, sa date
+	 * de fin et jusqu'à deux plages horaires. Une borne manquante reprend
+	 * l'autre ; à défaut des deux, l'intervalle consolidé que certaines offres
+	 * remplissent seul. Les heures restent telles que PIVOT les écrit
+	 * (« 13:00 ») : à l'appelant de les lire.
+	 *
+	 * Sert au JSON-LD de la fiche (Pivot_Seo) et à l'ajout dans un agenda
+	 * (Pivot_Calendar).
+	 *
+	 * @param array $offer Offre normalisée.
+	 * @return array Liste triée par date de début de array(
+	 *     'start'      => AAAAMMJJ,
+	 *     'end'        => AAAAMMJJ,
+	 *     'open'       => première heure d'ouverture,
+	 *     'close'      => fin de la première plage,
+	 *     'last_close' => fin de la dernière plage,
+	 *     'object'     => l'objet date, pour render_dates(),
+	 * ).
+	 */
+	public static function event_periods( $offer ) {
+		$periods = array();
+
+		foreach ( self::find_all( $offer, 'urn:obj:date' ) as $object ) {
+			$get = static function ( $suffix ) use ( $object ) {
+				$value = pivot_get( $object, array( 'by_urn', 'urn:fld:date:' . $suffix, 0, 'value' ), '' );
+
+				return is_string( $value ) ? trim( $value ) : '';
+			};
+
+			$start = pivot_parse_date( $get( 'datedeb' ) );
+			$end   = pivot_parse_date( $get( 'datefin' ) );
+
+			if ( ! $start && ! $end ) {
+				$range = $get( 'daterange' );
+
+				if ( false !== strpos( $range, '-' ) ) {
+					list( $start, $end ) = array_map( 'pivot_parse_date', array_map( 'trim', explode( '-', $range, 2 ) ) );
+				}
+			}
+
+			$start = $start ? $start : $end;
+			$end   = $end ? $end : $start;
+
+			if ( ! $start ) {
+				continue;
+			}
+
+			$close = $get( 'hferm1' );
+			$late  = $get( 'hferm2' );
+
+			$periods[] = array(
+				'start'      => min( $start, $end ),
+				'end'        => max( $start, $end ),
+				'open'       => $get( 'houv1' ),
+				'close'      => $close,
+				'last_close' => $late ? $late : $close,
+				'object'     => $object,
+			);
+		}
+
+		usort(
+			$periods,
+			static function ( $a, $b ) {
+				return $a['start'] <=> $b['start'];
+			}
+		);
+
+		return $periods;
+	}
+
+	/**
 	 * Périodes d'une offre pour un champ de date, prêtes à comparer.
 	 *
 	 * Un événement peut avoir plusieurs périodes : un objet urn:obj:date par

@@ -49,6 +49,7 @@ class Pivot_Shortcodes {
 
 		if ( $post && has_shortcode( (string) $post->post_content, self::TAG ) ) {
 			wp_enqueue_style( 'pivot-offres', PIVOT_URL . 'assets/css/pivot.css', array(), PIVOT_VERSION );
+			Pivot_Media::enqueue_script();
 		}
 	}
 

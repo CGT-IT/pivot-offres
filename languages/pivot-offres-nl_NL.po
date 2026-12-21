@@ -863,6 +863,18 @@ msgstr "De hreflang-tags tussen taalversies publiceren"
 msgid "Les pages du plugin ne sont pas des articles WordPress : les extensions de traduction ne publient pas leurs alternates. Laissez cette case cochée sur un site multilingue."
 msgstr "De pagina's van de plugin zijn geen WordPress-berichten: vertaalplugins publiceren hun alternates niet. Laat dit vakje aangevinkt op een meertalige website."
 
+#: admin/class-pivot-settings.php
+msgid "Fiches non traduites"
+msgstr "Niet-vertaalde fiches"
+
+#: admin/class-pivot-settings.php
+msgid "Ne pas indexer une fiche dans une langue où son descriptif n'est pas traduit"
+msgstr "Een fiche niet laten indexeren in een taal waarin de beschrijving niet vertaald is"
+
+#: admin/class-pivot-settings.php
+msgid "Sans traduction, la fiche reprend le texte français : les moteurs y voient un doublon de la page française. Elle reste accessible aux visiteurs, mais porte noindex et sort des liens hreflang et du plan du site. Le plan du site suit à la reconstruction suivante des index."
+msgstr "Zonder vertaling toont de fiche de Franse tekst: zoekmachines zien er een duplicaat van de Franse pagina in. Ze blijft toegankelijk voor bezoekers, maar krijgt noindex en verdwijnt uit de hreflang-links en de sitemap. De sitemap volgt bij de volgende heropbouw van de indexen."
+
 msgid "Durées de cache"
 msgstr "Cacheduur"
 
@@ -1123,6 +1135,10 @@ msgstr "Opbouwstatus"
 
 msgid "Réponses brutes"
 msgstr "Ruwe antwoorden"
+
+#: admin/class-pivot-tools.php
+msgid "Vérification des photos"
+msgstr "Controle van de foto's"
 
 msgid "Cache"
 msgstr "Cache"
@@ -1652,11 +1668,11 @@ msgstr "Beschrijving"
 msgid "Plan du site"
 msgstr "Sitemap"
 
-msgid "Ajouter les pages de listing et les fiches au plan du site XML de WordPress"
-msgstr "De overzichtspagina's en de fiches toevoegen aan de XML-sitemap van WordPress"
+msgid "Ajouter les pages de listing et les fiches au plan du site XML (WordPress ou Yoast SEO)"
+msgstr "De overzichtspagina's en de fiches toevoegen aan de XML-sitemap (WordPress of Yoast SEO)"
 
-msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Sans effet si une extension SEO remplace le plan du site de WordPress par le sien."
-msgstr "De adressen worden uit de reeds opgebouwde indexen gelezen, zonder oproep naar PIVOT. Zonder effect als een SEO-extensie de sitemap van WordPress door de hare vervangt."
+msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Avec Yoast SEO, elles rejoignent son plan du site (sitemap_index.xml). Sans effet avec une autre extension SEO qui remplace le plan du site de WordPress par le sien."
+msgstr "De adressen worden uit de reeds opgebouwde indexen gelezen, zonder oproep naar PIVOT. Met Yoast SEO komen ze in diens sitemap (sitemap_index.xml). Zonder effect met een andere SEO-extensie die de sitemap van WordPress door de hare vervangt."
 
 msgid "Fichier llms.txt"
 msgstr "Bestand llms.txt"
@@ -1868,3 +1884,30 @@ msgstr "Op de kaarten van de overzichtspagina's, volgens de instelling van elke 
 
 msgid "Sur les cartes des fiches d'itinéraire dessinées par le thème avec Leaflet"
 msgstr "Op de kaarten van routefiches die het thema met Leaflet tekent"
+
+msgid "Ajouter à mon agenda"
+msgstr "Toevoegen aan mijn agenda"
+
+msgid "Fichier .ics (Apple, Outlook…)"
+msgstr ".ics-bestand (Apple, Outlook…)"
+
+msgid "Google Agenda"
+msgstr "Google Agenda"
+
+msgid "Outlook.com"
+msgstr "Outlook.com"
+
+msgid "Adresse d'agenda invalide."
+msgstr "Ongeldig agenda-adres."
+
+msgid "Cet événement n'a pas de date à ajouter à un agenda."
+msgstr "Dit evenement heeft geen datum om aan een agenda toe te voegen."
+
+msgid "Exporter dans mon agenda (.ics)"
+msgstr "Exporteren naar mijn agenda (.ics)"
+
+msgid "Aucun événement à venir à exporter."
+msgstr "Geen komende evenementen om te exporteren."
+
+msgid "L'agenda de cette page est en préparation. Réessayez dans un instant."
+msgstr "De agenda van deze pagina wordt voorbereid. Probeer het zo meteen opnieuw."

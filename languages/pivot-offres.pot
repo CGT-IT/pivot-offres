@@ -1154,6 +1154,18 @@ msgid "Les pages du plugin ne sont pas des articles WordPress : les extensions d
 msgstr ""
 
 #: admin/class-pivot-settings.php
+msgid "Fiches non traduites"
+msgstr ""
+
+#: admin/class-pivot-settings.php
+msgid "Ne pas indexer une fiche dans une langue où son descriptif n'est pas traduit"
+msgstr ""
+
+#: admin/class-pivot-settings.php
+msgid "Sans traduction, la fiche reprend le texte français : les moteurs y voient un doublon de la page française. Elle reste accessible aux visiteurs, mais porte noindex et sort des liens hreflang et du plan du site. Le plan du site suit à la reconstruction suivante des index."
+msgstr ""
+
+#: admin/class-pivot-settings.php
 msgid "Durées de cache"
 msgstr ""
 
@@ -1501,6 +1513,10 @@ msgstr ""
 
 #: admin/class-pivot-tools.php
 msgid "Réponses brutes"
+msgstr ""
+
+#: admin/class-pivot-tools.php
+msgid "Vérification des photos"
 msgstr ""
 
 #: admin/class-pivot-tools.php
@@ -2215,11 +2231,11 @@ msgid "Plan du site"
 msgstr ""
 
 #: admin/class-pivot-settings.php
-msgid "Ajouter les pages de listing et les fiches au plan du site XML de WordPress"
+msgid "Ajouter les pages de listing et les fiches au plan du site XML (WordPress ou Yoast SEO)"
 msgstr ""
 
 #: admin/class-pivot-settings.php
-msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Sans effet si une extension SEO remplace le plan du site de WordPress par le sien."
+msgid "Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Avec Yoast SEO, elles rejoignent son plan du site (sitemap_index.xml). Sans effet avec une autre extension SEO qui remplace le plan du site de WordPress par le sien."
 msgstr ""
 
 #: admin/class-pivot-settings.php
@@ -2620,4 +2636,40 @@ msgid "Sur les cartes des listings, selon le réglage de chaque page (par défau
 msgstr ""
 
 msgid "Sur les cartes des fiches d'itinéraire dessinées par le thème avec Leaflet"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Ajouter à mon agenda"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Fichier .ics (Apple, Outlook…)"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Google Agenda"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Outlook.com"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Adresse d'agenda invalide."
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Cet événement n'a pas de date à ajouter à un agenda."
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Exporter dans mon agenda (.ics)"
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "Aucun événement à venir à exporter."
+msgstr ""
+
+#: includes/class-pivot-calendar.php
+msgid "L'agenda de cette page est en préparation. Réessayez dans un instant."
 msgstr ""

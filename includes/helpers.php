@@ -91,6 +91,7 @@ function pivot_settings( $key = null, $default = null ) {
 		$defaults = array(
 			'environment'        => 'stage',
 			'hreflang'           => 1,
+			'noindex_untranslated' => 1,
 			'url_prod'           => 'https://pivotweb.tourismewallonie.be/PivotWeb-3.1',
 			'url_stage'          => 'https://pivotweb-stage.tourismewallonie.be/PivotWeb-3.1',
 			'wskey_prod'         => '',
@@ -435,6 +436,42 @@ function pivot_picto_img_url( $url, $attrs = array() ) {
  */
 function pivot_picto_is_empty( $urn ) {
 	return Pivot_Pictos::is_empty( $urn );
+}
+
+/**
+ * Bouton « Ajouter à mon agenda » d'un événement : fichier .ics, Google
+ * Agenda, Outlook.com.
+ *
+ * Ne prend que le code : il peut donc se poser dans une vignette, dont le HTML
+ * est figé dans l'index. Au gabarit de ne le poser que sur un événement.
+ *
+ *     echo pivot_calendar_button( $code, array( 'class' => 'btn btn-primary', 'name' => $name ) );
+ *
+ * @param string $code Code PIVOT.
+ * @param array  $args lang, class, label, name, icon : voir Pivot_Calendar::button().
+ * @return string HTML échappé, vide si le code n'en est pas un.
+ */
+function pivot_calendar_button( $code, $args = array() ) {
+	return Pivot_Calendar::button( $code, $args );
+}
+
+/**
+ * Bouton « Exporter dans mon agenda » d'une page de listing : fichier .ics de
+ * ses événements à venir.
+ *
+ * L'export suit les filtres du visiteur : pivot-listing.js tient à jour la
+ * liste des offres gardées. À poser hors du formulaire des critères (un
+ * formulaire ne s'imbrique pas dans un autre). Rien n'est rendu si la page
+ * n'a pas d'événement.
+ *
+ *     echo pivot_calendar_listing_button( $pivot_listing, array( 'class' => 'btn btn-primary' ) );
+ *
+ * @param array|string $listing Page de listing, ou son identifiant.
+ * @param array        $args    lang, class, label, icon : voir Pivot_Calendar::listing_button().
+ * @return string HTML échappé.
+ */
+function pivot_calendar_listing_button( $listing, $args = array() ) {
+	return Pivot_Calendar::listing_button( $listing, $args );
 }
 
 /**

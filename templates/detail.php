@@ -191,6 +191,13 @@ get_header();
 				</section>
 			<?php endif; ?>
 
+			<?php if ( $pivot_code && Pivot_Calendar::has_dates( $pivot_offer ) ) : ?>
+				<?php // Un <div> : un <details> ne peut pas vivre dans un <p>. ?>
+				<div class="pivot-detail-calendar">
+					<?php echo pivot_calendar_button( $pivot_code, array( 'name' => $pivot_name ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé par Pivot_Calendar::button(). ?>
+				</div>
+			<?php endif; ?>
+
 			<?php if ( null !== $pivot_lat && null !== $pivot_lng ) : ?>
 				<section class="pivot-detail-map-zone">
 					<h2><?php esc_html_e( 'Situation', 'pivot-offres' ); ?></h2>

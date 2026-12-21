@@ -85,6 +85,11 @@ class Pivot_Settings {
 			'help'  => __( 'Les pages du plugin ne sont pas des articles WordPress : les extensions de traduction ne publient pas leurs alternates. Laissez cette case cochée sur un site multilingue.', 'pivot-offres' ),
 		) );
 
+		$this->field( 'noindex_untranslated', __( 'Fiches non traduites', 'pivot-offres' ), 'pivot_languages', 'checkbox', array(
+			'label' => __( 'Ne pas indexer une fiche dans une langue où son descriptif n\'est pas traduit', 'pivot-offres' ),
+			'help'  => __( 'Sans traduction, la fiche reprend le texte français : les moteurs y voient un doublon de la page française. Elle reste accessible aux visiteurs, mais porte noindex et sort des liens hreflang et du plan du site. Le plan du site suit à la reconstruction suivante des index.', 'pivot-offres' ),
+		) );
+
 		add_settings_section(
 			'pivot_cache',
 			__( 'Durées de cache', 'pivot-offres' ),
@@ -156,8 +161,8 @@ class Pivot_Settings {
 		) );
 
 		$this->field( 'sitemap', __( 'Plan du site', 'pivot-offres' ), 'pivot_display', 'checkbox', array(
-			'label' => __( 'Ajouter les pages de listing et les fiches au plan du site XML de WordPress', 'pivot-offres' ),
-			'help'  => __( 'Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Sans effet si une extension SEO remplace le plan du site de WordPress par le sien.', 'pivot-offres' ),
+			'label' => __( 'Ajouter les pages de listing et les fiches au plan du site XML (WordPress ou Yoast SEO)', 'pivot-offres' ),
+			'help'  => __( 'Les adresses sont relevées dans les index déjà construits, sans appel à PIVOT. Avec Yoast SEO, elles rejoignent son plan du site (sitemap_index.xml). Sans effet avec une autre extension SEO qui remplace le plan du site de WordPress par le sien.', 'pivot-offres' ),
 		) );
 
 		$this->field( 'legacy_redirect', __( 'Anciennes adresses de fiche', 'pivot-offres' ), 'pivot_display', 'checkbox', array(
@@ -472,7 +477,7 @@ class Pivot_Settings {
 		$clean['batch_size']     = isset( $input['batch_size'] ) ? max( 10, min( 500, (int) $input['batch_size'] ) ) : 100;
 		$clean['logs_retention'] = isset( $input['logs_retention'] ) ? max( 1, min( 90, (int) $input['logs_retention'] ) ) : 7;
 
-		foreach ( array( 'logs_enabled', 'map_cluster', 'hunting_listing', 'hunting_detail', 'schema_org', 'sitemap', 'llms_txt', 'hreflang', 'diff_enabled', 'legacy_redirect' ) as $key ) {
+		foreach ( array( 'logs_enabled', 'map_cluster', 'hunting_listing', 'hunting_detail', 'schema_org', 'sitemap', 'llms_txt', 'hreflang', 'noindex_untranslated', 'diff_enabled', 'legacy_redirect' ) as $key ) {
 			$clean[ $key ] = empty( $input[ $key ] ) ? 0 : 1;
 		}
 

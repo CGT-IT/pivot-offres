@@ -177,7 +177,7 @@ final class Pivot_Media {
 		 *
 		 * @param bool $enabled Vérifier.
 		 */
-		return (bool) apply_filters( 'pivot_check_media', true );
+		return (bool) apply_filters( 'pivot_check_media_enabled', true );
 	}
 
 	/**

@@ -99,6 +99,7 @@ final class Pivot_Sitemap_Urls {
 	private static function collect() {
 		$listings = array();
 		$offers   = array();
+		$skip_nt  = Pivot_Seo::hide_untranslated();
 
 		foreach ( Pivot_Listings::active() as $listing ) {
 			$id = (string) pivot_get( $listing, 'id', '' );
@@ -123,6 +124,12 @@ final class Pivot_Sitemap_Urls {
 					// canonique de la fiche : un plan du site ne doit donner
 					// que des adresses canoniques.
 					if ( '' === $loc || ! pivot_get( $item, 't' ) || isset( $offers[ $loc ] ) ) {
+						continue;
+					}
+
+					// Fiche non traduite dans cette langue : noindex, donc
+					// hors du plan du site.
+					if ( $skip_nt && pivot_get( $item, 'nt' ) ) {
 						continue;
 					}
 

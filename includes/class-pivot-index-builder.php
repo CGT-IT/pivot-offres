@@ -639,6 +639,12 @@ class Pivot_Index_Builder {
 			if ( $description ) {
 				$record['descriptions'][ $lang ] = $description;
 			}
+
+			// Langue sans traduction du descriptif : la fiche n'y est pas
+			// indexée et sort du plan du site (Pivot_Seo::hide_untranslated()).
+			if ( ! Pivot_Templates::offer_translated( $offer, $lang ) ) {
+				$record['ut'][] = $lang;
+			}
 		}
 
 		// Champs supplémentaires propres au type : dates et lieu d'un événement,
@@ -1655,6 +1661,10 @@ class Pivot_Index_Builder {
 		}
 
 		$item['u'] = Pivot_Rewrites::detail_url( $code, (int) pivot_get( $record, 't', 0 ), $lang );
+
+		if ( in_array( $lang, (array) pivot_get( $record, 'ut', array() ), true ) ) {
+			$item['nt'] = 1;
+		}
 
 		$facets = (array) pivot_get( $record, 'facets', array() );
 

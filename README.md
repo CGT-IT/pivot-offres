@@ -467,6 +467,7 @@ WordPress ajoute d'habitude une barre oblique finale aux adresses par une redire
 - `/llms.txt` : le sommaire du site à l'usage des agents conversationnels (format [llmstxt.org](https://llmstxt.org)), avec les pages de listing de chaque langue et leur description, puis le plan du site et les index JSON. Un fichier `llms.txt` déposé à la racine du site l'emporte.
 - Plan du site et `llms.txt` se désactivent dans **PIVOT → Réglages**, section Affichage.
 - Une offre introuvable renvoie un vrai 404, jamais une page vide indexable.
+- Fiches non traduites : sans descriptif dans la langue (`nl:urn:fld:descmarket` pour le néerlandais), une fiche reprend le texte français et fait doublon avec la page française. Sur un site multilingue, elle reste accessible aux visiteurs mais porte `noindex, follow` (balise robots du cœur, ou celle de Yoast SEO), sort des `hreflang` des autres langues et du plan du site. Une offre sans aucun descriptif n'a rien à traduire et reste indexée ; le français l'est toujours. Réglage **PIVOT → Réglages → Langues → Fiches non traduites**, coché par défaut ; le plan du site suit à la reconstruction suivante des index (marque `nt` de l'entrée d'index). Filtre `pivot_offer_translated`.
 - Photos supprimées dans PIVOT : une photo encore liée à l'offre mais effacée chez PIVOT répond par une erreur 500 (`[EPI007] Error reading image`), un code de média inconnu par une icône générique ; la galerie affichait un cadre vide. Deux niveaux les retirent :
   - dans le navigateur, `assets/js/pivot-images.js` (chargé dans l'en-tête des pages du plugin et des contenus qui utilisent le shortcode) retire toute photo qui échoue : de la galerie (la suivante prend la grande place), des vignettes (les pastilles de fermeture restent) et de la bulle de carte ;
   - sur le serveur, les photos d'une fiche affichée sont vérifiées en tâche de fond (`pivot_check_media`, une miniature par photo), une fois par mois, une fois par semaine pour une photo introuvable. Une photo introuvable sort de la galerie, de l'image de partage et du JSON-LD ; la vignette des listes prend la photo suivante à la prochaine écriture de l'index ; la fiche est vidée du cache de page et le journal le note. Les résultats sont dans le groupe de cache **Vérification des photos** ; le filtre `pivot_check_media` coupe la vérification côté serveur.
@@ -951,6 +952,7 @@ Le nombre de colonnes d'une page de listing se règle dans son écran d'édition
 | `pivot_offer_schema` | ajuster le JSON-LD d'une offre |
 | `pivot_detail_title_parts` | éléments du titre d'une fiche : type, nom, localité, date |
 | `pivot_title_type_label` | type placé avant le nom dans le titre d'une fiche |
+| `pivot_offer_translated` | décider si une offre est traduite dans une langue (noindex, hreflang, plan du site) |
 | `pivot_check_media` | vérifier ou non, en tâche de fond, les photos des fiches affichées |
 | `pivot_event_prices` | montants (en euros) retenus pour le prix d'un événement dans le JSON-LD |
 | `pivot_schema_type_map` | correspondance type PIVOT → type schema.org |

@@ -68,6 +68,8 @@ class Pivot_Seo {
 		add_filter( 'wpseo_canonical', array( $this, 'yoast_canonical' ) );
 		add_filter( 'wpseo_frontend_presenter_classes', array( $this, 'yoast_presenters' ) );
 		add_action( 'parse_request', array( $this, 'serve_llms_txt' ), 1 );
+		add_filter( 'wp_robots', array( $this, 'wp_robots' ) );
+		add_filter( 'wpseo_robots', array( $this, 'yoast_robots' ) );
 
 		if ( class_exists( 'Pivot_Sitemap' ) ) {
 			add_action( 'init', array( 'Pivot_Sitemap', 'register' ) );
@@ -332,6 +334,23 @@ class Pivot_Seo {
 		}
 
 		$alternates = Pivot_Templates::instance()->alternate_urls();
+		$offer      = Pivot_Templates::instance()->current_offer();
+
+		// Une version non traduite n'est pas une alternative : elle répète
+		// le français. Elle ne figure pas parmi les alternates des autres.
+		if ( $offer && self::hide_untranslated() ) {
+			foreach ( array_keys( $alternates ) as $lang ) {
+				if ( ! Pivot_Templates::offer_translated( $offer, $lang ) ) {
+					unset( $alternates[ $lang ] );
+				}
+			}
+
+			// Une fiche non traduite ne déclare pas d'alternates du tout :
+			// elle n'est pas indexée.
+			if ( ! isset( $alternates[ Pivot_I18n::current() ] ) ) {
+				return;
+			}
+		}
 
 		if ( count( $alternates ) < 2 ) {
 			return;
@@ -1628,6 +1647,68 @@ class Pivot_Seo {
 	 */
 	private static function llms_escape( $text ) {
 		return str_replace( array( '[', ']' ), array( '(', ')' ), pivot_plain_text( $text ) );
+	}
+
+	/**
+	 * Écarter des moteurs les fiches non traduites ?
+	 *
+	 * @return bool
+	 */
+	public static function hide_untranslated() {
+		return Pivot_I18n::is_multilingual() && (bool) pivot_settings( 'noindex_untranslated', 1 );
+	}
+
+	/**
+	 * La page courante est-elle une fiche non traduite à écarter ?
+	 *
+	 * @return bool
+	 */
+	private function untranslated_detail() {
+		$context = $this->context();
+
+		if ( ! $context || 'detail' !== $context['kind'] || ! self::hide_untranslated() ) {
+			return false;
+		}
+
+		$offer = Pivot_Templates::instance()->current_offer();
+
+		return $offer && ! Pivot_Templates::offer_translated( $offer, Pivot_I18n::current() );
+	}
+
+	/**
+	 * Balise robots du cœur (WordPress 5.7 et suivants) sur une fiche non
+	 * traduite : noindex, mais les liens restent suivis.
+	 *
+	 * @param array $robots Directives.
+	 * @return array
+	 */
+	public function wp_robots( $robots ) {
+		if ( ! $this->untranslated_detail() ) {
+			return $robots;
+		}
+
+		unset( $robots['index'] );
+		$robots['noindex'] = true;
+		$robots['follow']  = true;
+
+		return $robots;
+	}
+
+	/**
+	 * Balise robots de Yoast SEO, qui remplace celle du cœur.
+	 *
+	 * @param string $robots Directives, séparées par des virgules.
+	 * @return string
+	 */
+	public function yoast_robots( $robots ) {
+		if ( ! $this->untranslated_detail() ) {
+			return $robots;
+		}
+
+		$directives = array_filter( array_map( 'trim', explode( ',', (string) $robots ) ) );
+		$directives = array_diff( $directives, array( 'index', 'noindex', 'follow', 'nofollow' ) );
+
+		return implode( ', ', array_merge( array( 'noindex', 'follow' ), $directives ) );
 	}
 
 	/**

@@ -863,6 +863,18 @@ msgstr "De hreflang-tags tussen taalversies publiceren"
 msgid "Les pages du plugin ne sont pas des articles WordPress : les extensions de traduction ne publient pas leurs alternates. Laissez cette case cochée sur un site multilingue."
 msgstr "De pagina's van de plugin zijn geen WordPress-berichten: vertaalplugins publiceren hun alternates niet. Laat dit vakje aangevinkt op een meertalige website."
 
+#: admin/class-pivot-settings.php
+msgid "Fiches non traduites"
+msgstr "Niet-vertaalde fiches"
+
+#: admin/class-pivot-settings.php
+msgid "Ne pas indexer une fiche dans une langue où son descriptif n'est pas traduit"
+msgstr "Een fiche niet laten indexeren in een taal waarin de beschrijving niet vertaald is"
+
+#: admin/class-pivot-settings.php
+msgid "Sans traduction, la fiche reprend le texte français : les moteurs y voient un doublon de la page française. Elle reste accessible aux visiteurs, mais porte noindex et sort des liens hreflang et du plan du site. Le plan du site suit à la reconstruction suivante des index."
+msgstr "Zonder vertaling toont de fiche de Franse tekst: zoekmachines zien er een duplicaat van de Franse pagina in. Ze blijft toegankelijk voor bezoekers, maar krijgt noindex en verdwijnt uit de hreflang-links en de sitemap. De sitemap volgt bij de volgende heropbouw van de indexen."
+
 msgid "Durées de cache"
 msgstr "Cacheduur"
 

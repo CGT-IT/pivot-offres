@@ -1154,6 +1154,18 @@ msgid "Les pages du plugin ne sont pas des articles WordPress : les extensions d
 msgstr ""
 
 #: admin/class-pivot-settings.php
+msgid "Fiches non traduites"
+msgstr ""
+
+#: admin/class-pivot-settings.php
+msgid "Ne pas indexer une fiche dans une langue où son descriptif n'est pas traduit"
+msgstr ""
+
+#: admin/class-pivot-settings.php
+msgid "Sans traduction, la fiche reprend le texte français : les moteurs y voient un doublon de la page française. Elle reste accessible aux visiteurs, mais porte noindex et sort des liens hreflang et du plan du site. Le plan du site suit à la reconstruction suivante des index."
+msgstr ""
+
+#: admin/class-pivot-settings.php
 msgid "Durées de cache"
 msgstr ""
 

@@ -91,6 +91,7 @@ function pivot_settings( $key = null, $default = null ) {
 		$defaults = array(
 			'environment'        => 'stage',
 			'hreflang'           => 1,
+			'noindex_untranslated' => 1,
 			'url_prod'           => 'https://pivotweb.tourismewallonie.be/PivotWeb-3.1',
 			'url_stage'          => 'https://pivotweb-stage.tourismewallonie.be/PivotWeb-3.1',
 			'wskey_prod'         => '',

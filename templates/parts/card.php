@@ -61,9 +61,10 @@ $pivot_closures = Pivot_Closures::badges(
 			<p class="pivot-card-type"><?php echo esc_html( $pivot_type ); ?></p>
 		<?php endif; ?>
 
-		<h2 class="pivot-card-title">
+		<?php // Un paragraphe, et non un titre : la vignette ne sait pas sous quel niveau de titre elle sera placée. ?>
+		<p class="pivot-card-title">
 			<a href="<?php echo esc_url( $pivot_url ); ?>"><?php echo esc_html( $pivot_name ); ?></a>
-		</h2>
+		</p>
 
 		<?php if ( $pivot_zip || $pivot_loc ) : ?>
 			<p class="pivot-card-place"><?php echo esc_html( trim( $pivot_zip . ' ' . $pivot_loc ) ); ?></p>

@@ -726,9 +726,13 @@ a.pivot-map-popup-media:hover img {
 	text-transform: uppercase;
 }
 
+/* Un paragraphe et non un titre (h2 jusqu'en 2.16) : une vignette se
+   retrouve dans un listing, un shortcode, un widget, sous un niveau de titre
+   qu'elle ne connaît pas. Le gras est celui qu'avait le h2. */
 .pivot-card-title {
 	margin: 0;
 	font-size: 1.1rem;
+	font-weight: 700;
 	line-height: 1.3;
 }
 

@@ -80,9 +80,9 @@ $dates  = (array) pivot_get( $item, 'x.date.values', array() );
 			</p>
 		<?php endif; ?>
 
-		<h2 class="pivot-card-title">
+		<p class="pivot-card-title">
 			<a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $name ); ?></a>
-		</h2>
+		</p>
 
 		<?php if ( $place ) : ?>
 			<p class="pivot-card-place"><?php echo esc_html( $place ); ?></p>
